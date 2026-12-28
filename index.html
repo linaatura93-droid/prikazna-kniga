@@ -2485,8 +2485,8 @@
               text: 'Натална карта на Искра — небето над Пловдив в мига на нейното раждане. Тайният език на твоите звезди, а нежното Слънце в Риби, Луната, Асцендентът и светлите мостове между планетите.',
               sky: ['#0f172a', '#312e81'],
               num: 1,
-              audioMom: 'iskra_media/audio/mom_natal.mp3',
-              audioDad: 'iskra_media/audio/dad_natal.mp3'
+              audioMom: '',
+              audioDad: ''
             },
             {
               ch: 'ЗВЕЗДНО ПОСЛАНИЕ',
@@ -2567,8 +2567,8 @@
               text: 'Iskra’s Natal Chart — the sky above Plovdiv at the moment of her birth: Sun in Pisces, Moon, Ascendant, and the bright bridges between the planets.',
               sky: ['#0f172a', '#312e81'],
               num: 1,
-              audioMom: 'iskra_media/audio/mom_natal.mp3',
-              audioDad: 'iskra_media/audio/dad_natal.mp3'
+              audioMom: '',
+              audioDad: ''
             },
             {
               ch: 'STAR MESSAGE',
@@ -2703,8 +2703,8 @@
           title: copy.title,
           frontCover: 'iskra_media/cover_front.webp',
           frontText: copy.frontText,
-          frontAudio: 'iskra_media/audio/mom_front.mp3',
-          frontAudioDad: 'iskra_media/audio/dad_front.mp3',
+          frontAudio: '',
+          frontAudioDad: '',
           backCover: 'iskra_media/cover_back.webp',
           backText: copy.backText,
           backAudio: 'iskra_media/audio/mom_back.mp3',
@@ -5531,6 +5531,11 @@
           updateNarratorBtn();
           if (narratorOn) {
             pausedForFlip = false;
+            const info = BookPhysics.getCurrentSpreadIndices();
+            if (['Приказката за Искрицата', 'The Tale of Iskra'].includes(bookData.title) &&
+                (info.type === 'front' || (info.indices && info.indices.includes(0)))) {
+              BookPhysics.goToSpread(2);
+            }
             playSpreadAudio();
           } else {
             stopAudio();
