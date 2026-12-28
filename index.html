@@ -779,6 +779,7 @@
           </div>
           <button type="button" class="btn" id="btnExportHtml">💾 Изтегли клиентска книга (.html)</button>
           <button type="button" class="btn btn-gold" id="btnExportClientZip">📦 Клиентски пакет (.zip)</button>
+          <button type="button" class="btn" id="btnExportPrintZip">🖨️ Файлове за печат (300 DPI)</button>
         </div>
       </div>
     </header>
@@ -6665,7 +6666,111 @@
           showToast(t('✓ Готовата клиентска 3D книга (.html) е изтеглена!', '✓ Client 3D book (.html) downloaded!'));
         }
 
-        // --- Professional Client Package (.zip): Book + Instructions + Media + Optional Natal Chart ---
+        async function renderSrcTo300DpiJpeg(src) {
+          const W = 2400, H = 3200;
+          const c = document.createElement('canvas');
+          c.width = W; c.height = H;
+          const g = c.getContext('2d');
+          g.imageSmoothingEnabled = true;
+          g.imageSmoothingQuality = 'high';
+          g.fillStyle = '#0f1730';
+          g.fillRect(0, 0, W, H);
+          const drawFit = (el, sw, sh) => {
+            if (!sw || !sh) return;
+            const sAsp = sw / sh, rAsp = W / H;
+            let dw = W, dh = H, dx = 0, dy = 0;
+            if (Math.abs(sAsp - rAsp) > 0.02) {
+              if (sAsp > rAsp) { dh = W / sAsp; dy = (H - dh) * 0.5; }
+              else { dw = H * sAsp; dx = (W - dw) * 0.5; }
+            }
+            g.drawImage(el, dx, dy, dw, dh);
+          };
+          if (isVideoSrc(src)) {
+            await new Promise((res) => {
+              const v = document.createElement('video');
+              v.muted = true; v.playsInline = true; v.preload = 'auto';
+              const done = () => { drawFit(v, v.videoWidth, v.videoHeight); res(); };
+              v.addEventListener('seeked', done, { once: true });
+              v.addEventListener('loadeddata', () => { try { v.currentTime = 0.25; } catch (_) { done(); } }, { once: true });
+              v.addEventListener('error', res, { once: true });
+              v.src = src;
+              setTimeout(res, 4000);
+            });
+          } else if (src) {
+            await new Promise((res) => {
+              const im = new Image();
+              im.onload = () => { drawFit(im, im.naturalWidth, im.naturalHeight); res(); };
+              im.onerror = res;
+              im.src = src;
+              setTimeout(res, 4000);
+            });
+          }
+          const dataUrl = c.toDataURL('image/jpeg', 0.95);
+          const bin = atob(dataUrl.split(',')[1]);
+          const u8 = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+          return u8;
+        }
+
+        async function dataUrlToBytes(dataUrl) {
+          const bin = atob(dataUrl.split(',')[1]);
+          const u8 = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+          return u8;
+        }
+
+        async function buildPrintFiles300Dpi(prefixDir, natalSvgs) {
+          const isEn = currentLang === 'en';
+          const copy = SAMPLE_BOOK_COPY[isEn ? 'en' : 'bg'];
+          const isIskra = ['Приказката за Искрицата', 'The Tale of Iskra'].includes(bookData.title);
+          const out = [];
+          if (bookData.frontCover) {
+            out.push({ name: `${prefixDir}/00_${isEn ? 'Front_Cover' : 'Предна_корица'}.jpg`, data: await renderSrcTo300DpiJpeg(bookData.frontCover) });
+          }
+          const pages = bookData.pages || [];
+          for (let i = 0; i < pages.length; i++) {
+            const num = String(i + 1).padStart(2, '0');
+            if (isIskra && i === 0 && natalSvgs && natalSvgs.svg1 && typeof NatalRenderer !== 'undefined') {
+              const d = await NatalRenderer.rasterizeSvg(natalSvgs.svg1, 2400, 3200, 'image/jpeg', 0.95);
+              out.push({ name: `${prefixDir}/${num}_${isEn ? 'Natal_Wheel' : 'Натална_карта'}.jpg`, data: await dataUrlToBytes(d) });
+            } else if (isIskra && i === 1 && natalSvgs && natalSvgs.svg2 && typeof NatalRenderer !== 'undefined') {
+              const d = await NatalRenderer.rasterizeSvg(natalSvgs.svg2, 2400, 3200, 'image/jpeg', 0.95);
+              out.push({ name: `${prefixDir}/${num}_${isEn ? 'Natal_Message' : 'Звездно_послание'}.jpg`, data: await dataUrlToBytes(d) });
+            } else if (isIskra && i >= 2 && i % 2 === 0 && typeof TextPageStudio !== 'undefined' && TextPageStudio.buildTextPageSvg) {
+              const ch = copy.chapters[(i - 2) / 2];
+              if (ch) {
+                const svg = TextPageStudio.buildTextPageSvg({
+                  template: 'iskra_story', theme: 'parchment', frame: 'celestial', ornament: 'moon',
+                  chapter: ch.ch, title: ch.title, body: ch.text, sign: `✦  ${ch.num}  ✦`
+                });
+                const d = await NatalRenderer.rasterizeSvg(svg, 2400, 3200, 'image/jpeg', 0.95);
+                out.push({ name: `${prefixDir}/${num}_${isEn ? 'Text' : 'Текст'}.jpg`, data: await dataUrlToBytes(d) });
+                continue;
+              }
+            } else {
+              out.push({ name: `${prefixDir}/${num}_${isEn ? 'Page' : 'Страница'}.jpg`, data: await renderSrcTo300DpiJpeg(pages[i]) });
+            }
+          }
+          if (bookData.backCover) {
+            out.push({ name: `${prefixDir}/99_${isEn ? 'Back_Cover' : 'Задна_корица'}.jpg`, data: await renderSrcTo300DpiJpeg(bookData.backCover) });
+          }
+          return out;
+        }
+
+        async function exportPrintPackageZip() {
+          const isEn = currentLang === 'en';
+          const cleanName = (bookData.title || (isEn ? 'fairy_book' : 'prikazna_kniga'))
+            .replace(/[^a-zа-я0-9_-]+/gi, '_').replace(/^_+|_+$/g, '') || 'book';
+          const printDir = isEn ? `${cleanName}_Print_300DPI` : `${cleanName}_Печат_300DPI`;
+          const natalSvgs = (typeof NatalChartStudio !== 'undefined' && NatalChartStudio.getExportSvgs)
+            ? NatalChartStudio.getExportSvgs() : { svg1: '', svg2: '' };
+          showToast(t('🖨️ Подготвям страниците за печат (300 DPI, 2400×3200)...', '🖨️ Rendering 300 DPI print pages (2400×3200)...'), 8000);
+          const files = await buildPrintFiles300Dpi(printDir, natalSvgs);
+          triggerDownloadBlob(buildZipBlob(files), `${printDir}.zip`);
+          showToast(t('✓ Файловете за печат (300 DPI .zip) са изтеглени!', '✓ 300 DPI print package (.zip) downloaded!'));
+        }
+
+        // --- Professional Client Package (.zip): Book + Instructions + Media + Print 300 DPI (Tier 2 & VIP) ---
         async function exportClientPackageZip() {
           window.__UNSAVED_BOOK_EDITS__ = false;
           const isEn = currentLang === 'en';
@@ -6727,6 +6832,13 @@
             }
           }
 
+          if (pkgTier === 'standard' || pkgTier === 'vip') {
+            const printDir = isEn ? `${folder}/Print_300DPI` : `${folder}/Печат_300DPI`;
+            showToast(t('🖨️ Подготвям и файловете за печат (300 DPI)...', '🖨️ Adding 300 DPI print files...'), 8000);
+            const printFiles = await buildPrintFiles300Dpi(printDir, natalSvgs);
+            printFiles.forEach((pf) => files.push(pf));
+          }
+
           const tierSuffix = pkgTier === 'vip'
             ? 'VIP'
             : (pkgTier === 'basic' ? (isEn ? 'Basic' : 'Базов') : (isEn ? 'Fairy_World' : 'Приказен_свят'));
@@ -6737,6 +6849,7 @@
 
         if ($('btnExportHtml')) $('btnExportHtml').onclick = exportStandalone;
         if ($('btnExportClientZip')) $('btnExportClientZip').onclick = exportClientPackageZip;
+        if ($('btnExportPrintZip')) $('btnExportPrintZip').onclick = exportPrintPackageZip;
 
         return {
           pauseForFlip,
@@ -8777,6 +8890,7 @@
         }
         setTxt('btnExportHtml', '💾 Изтегли клиентска книга (.html)', '💾 Download Client Book (.html)');
         setTxt('btnExportClientZip', '📦 Клиентски пакет (.zip)', '📦 Client Gift Package (.zip)');
+        setTxt('btnExportPrintZip', '🖨️ Файлове за печат (300 DPI)', '🖨️ Print Files (300 DPI .zip)');
 
         setSpan('#helperPopover .picker-head span', '🦉 Помощници и герои', '🦉 Helpers & Characters');
         setSpan('#helperTabs [data-cat="my"]', '🖼️ Мои', '🖼️ Mine');
