@@ -2342,13 +2342,17 @@
             const capturePoster = () => {
               if (v.readyState >= 2 && v.videoWidth > 0 && v.videoHeight > 0) {
                 try {
-                  if (!v._posterCanvas) {
-                    v._posterCanvas = document.createElement('canvas');
-                    v._posterCanvas.width = 450;
-                    v._posterCanvas.height = 600;
+                  const vw = v.videoWidth, vh = v.videoHeight;
+                  const sc = Math.min(1, 640 / Math.max(vw, vh));
+                  const pwC = Math.max(16, Math.round(vw * sc));
+                  const phC = Math.max(16, Math.round(vh * sc));
+                  if (!v._posterCanvas) v._posterCanvas = document.createElement('canvas');
+                  if (v._posterCanvas.width !== pwC || v._posterCanvas.height !== phC) {
+                    v._posterCanvas.width = pwC;
+                    v._posterCanvas.height = phC;
                   }
                   const pg = v._posterCanvas.getContext('2d');
-                  pg.drawImage(v, 0, 0, 450, 600);
+                  pg.drawImage(v, 0, 0, pwC, phC);
                 } catch (_) {}
               }
             };
@@ -2498,33 +2502,46 @@
           return 0;
         }
 
+        function drawVideoContain(src, sw, sh, x, y, w, h) {
+          ctx.fillStyle = '#0f1730';
+          ctx.fillRect(x, y, w, h);
+          const sAsp = sw / Math.max(1, sh);
+          const rAsp = w / Math.max(1, h);
+          let dw = w, dh = h, dx = x, dy = y;
+          if (Math.abs(sAsp - rAsp) > 0.02) {
+            if (sAsp > rAsp) {
+              dw = w;
+              dh = w / sAsp;
+              dy = y + (h - dh) * 0.5;
+            } else {
+              dh = h;
+              dw = h * sAsp;
+              dx = x + (w - dw) * 0.5;
+            }
+          }
+          ctx.drawImage(src, dx, dy, dw, dh);
+        }
+
         function drawImageSafe(img, x, y, w, h) {
           if (!img) return;
           if (img instanceof HTMLVideoElement) {
             if ((turnState.active || hoverPeek.amount > 0.01 || img.readyState < 2) && img._posterCanvas) {
-              ctx.drawImage(img._posterCanvas, x, y, w, h);
+              drawVideoContain(img._posterCanvas, img._posterCanvas.width, img._posterCanvas.height, x, y, w, h);
               return;
             }
             if (img.readyState >= 2 && img.videoWidth > 0 && img.videoHeight > 0) {
-              const vw = img.videoWidth, vh = img.videoHeight;
-              const vAsp = vw / vh, rAsp = w / Math.max(1, h);
-              let sx = 0, sy = 0, sw = vw, sh = vh;
-              if (Math.abs(vAsp - rAsp) > 0.04) {
-                if (vAsp > rAsp) { sw = vh * rAsp; sx = (vw - sw) * 0.5; }
-                else { sh = vw / rAsp; sy = (vh - sh) * 0.5; }
-              }
-              ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+              drawVideoContain(img, img.videoWidth, img.videoHeight, x, y, w, h);
               if (img._posterCanvas && Number.isFinite(img.duration) && img.duration > 1.2) {
                 const rem = img.duration - img.currentTime;
                 if (rem >= 0 && rem < 0.45) {
                   ctx.save();
                   ctx.globalAlpha = Math.max(0, Math.min(1, 1 - rem / 0.45));
-                  ctx.drawImage(img._posterCanvas, x, y, w, h);
+                  drawVideoContain(img._posterCanvas, img._posterCanvas.width, img._posterCanvas.height, x, y, w, h);
                   ctx.restore();
                 }
               }
             } else {
-              ctx.fillStyle = '#121c38';
+              ctx.fillStyle = '#0f1730';
               ctx.fillRect(x, y, w, h);
             }
             return;
