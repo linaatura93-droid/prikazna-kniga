@@ -5186,6 +5186,14 @@
         }
         renderCategoryItems();
 
+        function selectHelperById(id) {
+          for (const list of Object.values(BUILTIN)) {
+            const found = (list || []).find((h) => h.id === id);
+            if (found) { selectHelper(found); return true; }
+          }
+          return false;
+        }
+
         function refreshLang() {
           renderCategoryItems();
           if ($('helperPickerLabel')) $('helperPickerLabel').textContent = helperDisplayName(activeHelper);
@@ -5197,6 +5205,7 @@
           getActiveHelper: () => activeHelper,
           getControlMode: () => controlMode,
           selectHelper,
+          selectHelperById,
           setControlMode,
           toggleHeroQuick,
           syncQuickHeroBtn,
@@ -8450,7 +8459,12 @@
         btn.addEventListener('click', () => {
           $('bgButtons').querySelectorAll('[data-bg]').forEach((b) => b.classList.remove('btn-active'));
           btn.classList.add('btn-active');
-          BgEngine.setMode(btn.dataset.bg);
+          const bgMode = btn.dataset.bg;
+          BgEngine.setMode(bgMode);
+          if (IS_CLIENT_EDITION) {
+            if (bgMode === 'forest') HelperSystem.selectHelperById('stitch');
+            else if (bgMode === 'underwater') HelperSystem.selectHelperById('mermaid');
+          }
           if ($('bgPickerLabel')) {
             $('bgPickerLabel').textContent = `${t('Фон', 'Bg')}: ${btn.textContent.trim()}`;
           }
@@ -8596,6 +8610,18 @@
             tab.style.display = 'none';
           });
         }
+        // Client-only curated backgrounds: Forest + Stitch, Water + Mermaid, Space
+        if ($('bgButtons')) {
+          $('bgButtons').querySelectorAll('[data-bg="stars"], [data-bg="snow"], [data-bg="milkyway"]').forEach((b) => {
+            b.style.display = 'none';
+          });
+          if (!['forest', 'underwater', 'cosmos'].includes(clientPayload.bgMode)) {
+            BgEngine.setMode('cosmos');
+            $('bgButtons').querySelectorAll('[data-bg]').forEach((b) => b.classList.remove('btn-active'));
+            const cosBtn = $('bgButtons').querySelector('[data-bg="cosmos"]');
+            if (cosBtn) cosBtn.classList.add('btn-active');
+          }
+        }
       }
 
       function applyLanguageUI(reloadSampleIfActive = false) {
@@ -8651,8 +8677,8 @@
         setSpan('#bgButtons [data-bg="snow"]', '❄️ Сняг', '❄️ Snow');
         setSpan('#bgButtons [data-bg="milkyway"]', '🌌 Млечен път', '🌌 Milky Way');
         setSpan('#bgButtons [data-bg="cosmos"]', '🪐 Космос', '🪐 Space');
-        setSpan('#bgButtons [data-bg="underwater"]', '🌊 Под вода', '🌊 Underwater');
-        setSpan('#bgButtons [data-bg="forest"]', '🌿 Гора', '🌿 Forest');
+        setSpan('#bgButtons [data-bg="underwater"]', IS_CLIENT_EDITION ? '🌊 Вода + Русалка' : '🌊 Под вода', IS_CLIENT_EDITION ? '🌊 Water + Mermaid' : '🌊 Underwater');
+        setSpan('#bgButtons [data-bg="forest"]', IS_CLIENT_EDITION ? '🌿 Гора + Стич' : '🌿 Гора', IS_CLIENT_EDITION ? '🌿 Forest + Stitch' : '🌿 Forest');
 
         const activeBgBtn = $('bgButtons') && $('bgButtons').querySelector('[data-bg].btn-active');
         if ($('bgPickerLabel') && activeBgBtn) {
