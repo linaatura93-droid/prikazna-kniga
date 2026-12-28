@@ -2285,7 +2285,7 @@
 
         function draw(t) {
           if (window.__VIDEO_MODAL_OPEN__) return;
-          if (document.hidden) {
+          if (document.hidden || window.__BOOK_TURNING__) {
             lastBgT = t;
             requestAnimationFrame(draw);
             return;
@@ -2936,7 +2936,7 @@
           lastWrapH = cssH;
           stageW = cssW;
           stageH = cssH;
-          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
           cv.width = Math.round(cssW * dpr);
           cv.height = Math.round(cssH * dpr);
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -3365,13 +3365,21 @@
           ctx.fillRect(x0, topY, x1 - x0, ph);
         }
 
+        let lastIdleDraw = 0;
         function render(now) {
           if (window.__VIDEO_MODAL_OPEN__) return;
+          window.__BOOK_TURNING__ = Boolean(turnState.active);
           if (document.hidden) {
             lastRenderNow = now;
             requestAnimationFrame(render);
             return;
           }
+          const isIdle = !turnState.active && !turnState.dragging && hoverPeek.amount < 0.01 && !HelperSystem.hasHelper();
+          if (isIdle && lastIdleDraw && (now - lastIdleDraw) < 32) {
+            requestAnimationFrame(render);
+            return;
+          }
+          lastIdleDraw = now;
           ctx.clearRect(0, 0, stageW, stageH);
           const dt = lastRenderNow ? Math.min(0.05, Math.max(0.004, (now - lastRenderNow) * 0.001)) : 0.016;
           lastRenderNow = now;
@@ -6535,8 +6543,8 @@
           showToast(t('✓ Готовата клиентска 3D книга (.html) е изтеглена!', '✓ Client 3D book (.html) downloaded!'));
         }
 
-        // --- Professional Client Package (.zip): Book + Instructions + Optional Natal Chart ---
-        function exportClientPackageZip() {
+        // --- Professional Client Package (.zip): Book + Instructions + Media + Optional Natal Chart ---
+        async function exportClientPackageZip() {
           window.__UNSAVED_BOOK_EDITS__ = false;
           const isEn = currentLang === 'en';
           const pkgTier = ($('clientPackageTier') && $('clientPackageTier').value) || 'standard';
@@ -6565,6 +6573,36 @@
           }
           if (pkgTier !== 'basic' && natalSvgs.svg2) {
             files.push({ name: `${folder}/${natalDir}/${natal2}`, data: natalSvgs.svg2 });
+          }
+
+          // Collect and bundle relative media assets (covers, videos, narrator MP3s) so client ZIP works offline
+          const relAssets = new Set();
+          const maybeAddRel = (val) => {
+            if (typeof val === 'string' && val && !val.startsWith('data:') && !val.startsWith('blob:') && !/^https?:/i.test(val)) {
+              relAssets.add(val.replace(/^\.\//, ''));
+            }
+          };
+          maybeAddRel(bookData.frontCover);
+          maybeAddRel(bookData.backCover);
+          maybeAddRel(bookData.frontAudio);
+          maybeAddRel(bookData.frontAudioDad);
+          maybeAddRel(bookData.backAudio);
+          maybeAddRel(bookData.backAudioDad);
+          (bookData.pages || []).forEach(maybeAddRel);
+          (bookData.pageAudios || []).forEach(maybeAddRel);
+          (bookData.pageAudiosDad || []).forEach(maybeAddRel);
+
+          if (relAssets.size > 0) {
+            showToast(t('📦 Добавям аудио и видео файловете в пакета...', '📦 Bundling audio & video into package...'), 6000);
+            for (const rel of relAssets) {
+              try {
+                const resp = await fetch(rel);
+                if (resp.ok) {
+                  const buf = await resp.arrayBuffer();
+                  files.push({ name: `${folder}/${rel}`, data: new Uint8Array(buf) });
+                }
+              } catch (_) {}
+            }
           }
 
           const tierSuffix = pkgTier === 'vip'
