@@ -2482,11 +2482,11 @@
             {
               ch: 'НАТАЛНА КАРТА',
               title: 'Натална карта на Искра',
-              text: 'Натална карта на Искра — небето над Пловдив в мига на нейното раждане. Тайният език на твоите звезди, а нежното Слънце в Риби, Луната, Асцендентът и светлите мостове между планетите.',
+              text: 'Натална карта на Искра — небето над Пловдив в мига на нейното раждане. Това е тайният език на твоите звезди — нежното Слънце в Риби, топлата Луна и Асцендентът в Рак, и светлите мостове между планетите, които ще я пазят цял живот.',
               sky: ['#0f172a', '#312e81'],
               num: 1,
-              audioMom: '',
-              audioDad: ''
+              audioMom: 'iskra_media/audio/mom_natal.mp3',
+              audioDad: 'iskra_media/audio/dad_natal.mp3'
             },
             {
               ch: 'ЗВЕЗДНО ПОСЛАНИЕ',
@@ -2567,8 +2567,8 @@
               text: 'Iskra’s Natal Chart — the sky above Plovdiv at the moment of her birth: Sun in Pisces, Moon, Ascendant, and the bright bridges between the planets.',
               sky: ['#0f172a', '#312e81'],
               num: 1,
-              audioMom: '',
-              audioDad: ''
+              audioMom: 'iskra_media/audio/mom_natal.mp3',
+              audioDad: 'iskra_media/audio/dad_natal.mp3'
             },
             {
               ch: 'STAR MESSAGE',
@@ -2829,6 +2829,8 @@
             v.defaultMuted = true;
             v.loop = true;
             v.playsInline = true;
+            v.defaultPlaybackRate = 0.80;
+            v.playbackRate = 0.80;
             v.preload = 'metadata';
             v.setAttribute('muted', '');
             v.setAttribute('playsinline', '');
@@ -3008,6 +3010,15 @@
                 else { sh = vw / rAsp; sy = (vh - sh) * 0.5; }
               }
               ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+              if (img._posterCanvas && Number.isFinite(img.duration) && img.duration > 1.2) {
+                const rem = img.duration - img.currentTime;
+                if (rem >= 0 && rem < 0.45) {
+                  ctx.save();
+                  ctx.globalAlpha = Math.max(0, Math.min(1, 1 - rem / 0.45));
+                  ctx.drawImage(img._posterCanvas, x, y, w, h);
+                  ctx.restore();
+                }
+              }
             } else {
               ctx.fillStyle = '#121c38';
               ctx.fillRect(x, y, w, h);
@@ -3026,6 +3037,15 @@
               if (iAsp > rAsp) { sw = ih * rAsp; sx = (iw - sw) * 0.5; }
               else { sh = iw / rAsp; sy = (ih - sh) * 0.5; }
               ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+              if (img._posterCanvas && Number.isFinite(img.duration) && img.duration > 1.2) {
+                const rem = img.duration - img.currentTime;
+                if (rem >= 0 && rem < 0.45) {
+                  ctx.save();
+                  ctx.globalAlpha = Math.max(0, Math.min(1, 1 - rem / 0.45));
+                  ctx.drawImage(img._posterCanvas, x, y, w, h);
+                  ctx.restore();
+                }
+              }
             } else {
               ctx.drawImage(img, x, y, w, h);
             }
@@ -5570,7 +5590,7 @@
             pausedForFlip = false;
             const info = BookPhysics.getCurrentSpreadIndices();
             if (['Приказката за Искрицата', 'The Tale of Iskra'].includes(bookData.title) &&
-                (info.type === 'front' || (info.indices && info.indices.includes(0)))) {
+                info.type === 'front') {
               BookPhysics.goToSpread(2);
             }
             playSpreadAudio();
