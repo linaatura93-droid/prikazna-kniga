@@ -857,7 +857,6 @@
         <span id="pageLabel">Предна корица</span>
         <button type="button" class="btn btn-sm" id="btnNext" aria-label="Следваща страница">→</button>
         <button type="button" class="btn btn-sm btn-gold" id="btnNarrator">🗣️ Разказвач</button>
-        <button type="button" class="btn btn-sm btn-gold" id="btnOpenVideo" title="Гледай видеото с Диди, Искра и кита">🎬 Видео</button>
       </div>
 
       <div class="dock-row dock-row-extra">
@@ -876,20 +875,6 @@
         </button>
       </div>
     </footer>
-  </div>
-
-  <!-- MODAL 0B: Family Video Modal -->
-  <div id="videoModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="videoModalTitle" style="backdrop-filter:none; -webkit-backdrop-filter:none; background:rgba(5,8,20,0.88);">
-    <div class="modal-card" style="max-width: 640px;">
-      <div class="modal-header">
-        <h2 class="serif" id="videoModalTitle">🎬 Диди, Искра и вълшебният кит</h2>
-        <button type="button" class="btn btn-sm" id="btnCloseVideo">✕ Затвори</button>
-      </div>
-      <div style="display:flex; flex-direction:column; align-items:center; gap:10px;">
-        <video id="familyVideo" controls playsinline webkit-playsinline preload="auto" src="видео_1_диди_искра_кит.mp4" style="width:100%; max-height:66dvh; border-radius:12px; border:1px solid var(--gold-line); background:#070b18;"></video>
-        <p id="videoCaption" style="margin:0; font-size:13px; color:var(--muted); text-align:center;">Диди и Искра се качват на вълшебния кит и политат към звездите за цялото семейство.</p>
-      </div>
-    </div>
   </div>
 
   <!-- MODAL 1: Custom Helper Cut-Out Studio -->
@@ -6333,7 +6318,7 @@
 
           docClone.querySelectorAll('link[rel="manifest"], link[rel="apple-touch-icon"]').forEach((n) => n.remove());
 
-          ['#studioPopover', '#btnToggleStudioMenu', '#cutoutModal', '#editorModal', '#natalModal', '#textPageModal', '#btnOpenVideo', '#videoModal'].forEach((sel) => {
+          ['#studioPopover', '#btnToggleStudioMenu', '#cutoutModal', '#editorModal', '#natalModal', '#textPageModal'].forEach((sel) => {
             const el = docClone.querySelector(sel);
             if (el) el.remove();
           });
@@ -8484,10 +8469,6 @@
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           closeAllPopovers();
-          if ($('videoModal') && $('videoModal').classList.contains('open')) {
-            window.__VIDEO_MODAL_OPEN__ = false;
-            $('videoModal').classList.remove('open');
-          }
         }
       });
 
@@ -8726,10 +8707,6 @@
         setTxt('modeHeroBtn', '🧜‍♀️ Герой', '🧜‍♀️ Hero');
         setTxt('voiceMomBtn', '👩 Мама', '👩 Mom');
         setTxt('voiceDadBtn', '👨 Тати', '👨 Dad');
-        setTxt('btnOpenVideo', '🎬 Видео', '🎬 Video');
-        setTxt('videoModalTitle', '🎬 Диди, Искра и вълшебният кит', '🎬 Didi, Iskra & the Magic Whale');
-        setTxt('btnCloseVideo', '✕ Затвори', '✕ Close');
-        setTxt('videoCaption', 'Диди и Искра се качват на вълшебния кит и политат към звездите за цялото семейство.', 'Didi and Iskra climb onto the magic whale and fly toward the stars for the whole family.');
         setTxt('helperPickerLabel', 'Герой', 'Helper');
         setSpan('#btnToggleSettingsMenu span:first-child', '⚙️ Опции', '⚙️ Options');
 
@@ -8771,40 +8748,6 @@
           applyLanguageUI(true);
           showToast(currentLang === 'en' ? '🇬🇧 Switched to English' : '🇧🇬 Превключено на български');
         });
-      }
-      if ($('btnOpenVideo') && $('videoModal')) {
-        let videoBlobUrl = '';
-        const ensureVideoBuffered = () => {
-          const v = $('familyVideo');
-          if (!v || videoBlobUrl) return;
-          fetch('видео_1_диди_искра_кит.mp4')
-            .then((r) => (r.ok ? r.blob() : null))
-            .then((b) => {
-              if (!b || videoBlobUrl) return;
-              videoBlobUrl = URL.createObjectURL(b);
-              if (v.paused && v.currentTime === 0) {
-                v.src = videoBlobUrl;
-              }
-            })
-            .catch(() => {});
-        };
-        const closeVid = () => {
-          window.__VIDEO_MODAL_OPEN__ = false;
-          $('videoModal').classList.remove('open');
-          const v = $('familyVideo');
-          if (v && !v.paused) { try { v.pause(); } catch (_) {} }
-          if (window.__RESUME_BG_RAF__) window.__RESUME_BG_RAF__();
-          if (window.__RESUME_BOOK_RAF__) window.__RESUME_BOOK_RAF__();
-        };
-        $('btnOpenVideo').addEventListener('click', () => {
-          closeAllPopovers();
-          hideToast();
-          window.__VIDEO_MODAL_OPEN__ = true;
-          $('videoModal').classList.add('open');
-          ensureVideoBuffered();
-        });
-        if ($('btnCloseVideo')) $('btnCloseVideo').addEventListener('click', closeVid);
-        $('videoModal').addEventListener('click', (e) => { if (e.target === $('videoModal')) closeVid(); });
       }
       window.addEventListener('beforeunload', (e) => {
         if (window.__UNSAVED_BOOK_EDITS__ && !IS_CLIENT_EDITION) {
