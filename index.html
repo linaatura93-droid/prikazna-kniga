@@ -2270,8 +2270,12 @@
 
         function draw(t) {
           if (window.__VIDEO_MODAL_OPEN__) return;
-          if (document.hidden || window.__BOOK_TURNING__) {
+          if (document.hidden || window.__BOOK_TURNING__ || window.__VIDEO_PLAYING__) {
             lastBgT = t;
+            requestAnimationFrame(draw);
+            return;
+          }
+          if (lastBgT && (t - lastBgT) < 32) {
             requestAnimationFrame(draw);
             return;
           }
@@ -2943,7 +2947,7 @@
           lastWrapH = cssH;
           stageW = cssW;
           stageH = cssH;
-          const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+          const dpr = Math.min(window.devicePixelRatio || 1, cssW < 900 ? 1.25 : 1.5);
           cv.width = Math.round(cssW * dpr);
           cv.height = Math.round(cssH * dpr);
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -3074,6 +3078,7 @@
 
         function syncVisibleVideos(leftIdx, rightIdx) {
           if (turnState.active) {
+            window.__VIDEO_PLAYING__ = false;
             for (const v of imgCache.values()) {
               if (v instanceof HTMLVideoElement && !v.paused) {
                 if (v._capturePoster) v._capturePoster();
@@ -3089,6 +3094,7 @@
             vis.add(sheets[hoverPeek.sheetIdx].front);
             vis.add(sheets[hoverPeek.sheetIdx].back);
           }
+          let anyPlaying = false;
           // Pre-warm next spread's video frame while idle so flipping to it never shows a blank box
           const warm = new Set();
           if (rightIdx + 1 < sheets.length) warm.add(sheets[rightIdx + 1].front);
@@ -3099,6 +3105,7 @@
               if (v.preload !== 'auto') v.preload = 'auto';
               if (v.readyState === 0) v.load();
               if (v.paused && v.readyState >= 2) v.play().catch(() => {});
+              if (!v.paused) anyPlaying = true;
             } else {
               if (!v.paused) v.pause();
               if (warm.has(v) && v.preload !== 'auto') {
@@ -3107,6 +3114,7 @@
               }
             }
           }
+          window.__VIDEO_PLAYING__ = anyPlaying;
         }
 
         function traceRoundedRect(x, y, w, h, rTL, rTR, rBR, rBL) {
@@ -8440,7 +8448,7 @@
                 body: ch.text,
                 sign: `✦  ${ch.num}  ✦`
               });
-              return NatalRenderer.rasterizeSvg(pageSvg, 1200, 1600, 'image/png', 1.0);
+              return NatalRenderer.rasterizeSvg(pageSvg, 900, 1200, 'image/jpeg', 0.93);
             })
           ];
 
