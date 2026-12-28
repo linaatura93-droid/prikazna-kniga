@@ -4702,14 +4702,27 @@
           const hs = getHeroSize(geom);
           const padEdge = Math.round(hs * 0.52);
 
+          const sideRoom = Math.min(bookLeft - padEdge, geom.stageW - padEdge - bookRight);
+          const roomBelow = geom.stageH - padEdge - (geom.topY + geom.ph);
+          if (sideRoom < hs * 0.42 && roomBelow > hs * 0.35) {
+            // Narrow screen (phone): float gently BELOW the book so the hero never covers illustrations
+            const belowY = Math.min(geom.stageH - padEdge, geom.topY + geom.ph + Math.round(hs * 0.46));
+            const driftX = Math.sin(sec * 0.6) * Math.min(46, Math.max(18, bookHalfW * 0.35));
+            const bobY = Math.sin(sec * 1.1) * 7;
+            return {
+              x: Math.max(padEdge, Math.min(geom.stageW - padEdge, bookMidX + driftX)),
+              y: Math.max(padEdge, Math.min(geom.stageH - padEdge, belowY + bobY)),
+              scaleX: Math.cos(sec * 0.6) >= 0 ? -1 : 1,
+              alwaysFront: true
+            };
+          }
+
           if (move === 'orbit') {
-            const sideRoom = Math.min(bookLeft - padEdge, geom.stageW - padEdge - bookRight);
             if (sideRoom < hs * 0.36) {
-              // Very narrow viewport (e.g. phone open spread): stay gently hovering at outer right edge instead of hiding permanently
               const marginX = Math.min(geom.stageW - padEdge, bookRight + Math.round(hs * 0.36));
               return {
                 x: Math.max(padEdge, marginX + Math.cos(sec * 0.7) * 5),
-                y: Math.max(padEdge, Math.min(geom.stageH - padEdge, geom.topY + geom.ph * 0.28 + Math.sin(sec * 1.1) * 10)),
+                y: Math.max(padEdge, Math.min(geom.stageH - padEdge, geom.topY + geom.ph * 0.78 + Math.sin(sec * 1.1) * 8)),
                 scaleX: -1,
                 alwaysFront: true
               };
@@ -8136,18 +8149,18 @@
             const bodyLinesAll = [];
             paragraphs.forEach((para, pi) => {
               if (pi > 0) bodyLinesAll.push('');
-              wrapParagraph(para, 42, 42, 0).forEach((ln) => bodyLinesAll.push(ln));
+              wrapParagraph(para, 36, 36, 0).forEach((ln) => bodyLinesAll.push(ln));
             });
-            const titleLines = wrapParagraph(title, 26, 26, 0);
-            const headerH = (cfg.chapter ? 34 : 0) + titleLines.length * 34 + 34;
-            const maxBodyH = 695 - 102 - headerH;
+            const titleLines = wrapParagraph(title, 25, 25, 0);
+            const headerH = (cfg.chapter ? 32 : 0) + titleLines.length * 34 + 28;
+            const maxBodyH = 710 - 82 - headerH;
             const blankCount = bodyLinesAll.filter((l) => !l).length;
             const textCount = bodyLinesAll.length - blankCount;
-            const rawLineH = Math.floor(maxBodyH / Math.max(1, textCount + blankCount * 0.45));
-            const lineH = Math.max(22, Math.min(34, rawLineH));
-            const fontSize = Math.max(16, Math.min(22, +(lineH * 0.65).toFixed(1)));
+            const rawLineH = Math.floor(maxBodyH / Math.max(1, textCount + blankCount * 0.42));
+            const lineH = Math.max(25, Math.min(36, rawLineH));
+            const fontSize = Math.max(18.5, Math.min(25, +(lineH * 0.72).toFixed(1)));
             const totalH = headerH + textCount * lineH + blankCount * Math.round(lineH * 0.42);
-            let y = Math.max(100, Math.round((700 - totalH) / 2) + 46);
+            let y = Math.max(84, Math.round((712 - totalH) / 2) + 38);
 
             if (cfg.chapter) {
               contentSvg += `<text x="300" y="${y}" text-anchor="middle" font-family="${iskraFont}" font-size="16" font-weight="700" letter-spacing="1.6" fill="${p.accent}">${escXml(cfg.chapter)}</text>`;
