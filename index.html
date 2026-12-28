@@ -2502,7 +2502,7 @@
             {
               ch: 'ГЛАВА I',
               title: 'Крилете на звездния кит',
-              text: 'Една тиха пролетна вечер, когато над Пловдив заблестяха първите звезди, до прозореца на малката Искра и кака Диди долетя нежен, сияен лилав звезден кит.\n\nДо муцунката му весело потрепваше малката феичка Цвете със синя камбанка. Тя разпръсна шепа златен прашец и тихо прошепна:\n\n„Хванете се здраво, момичета! Тази нощ съзвездията ще ви разкажат своята тайна.“\n\nИ китът се издигна бавно, високо над белите облаци, докато синята Земя заблестя под тях като тиха перла.',
+              text: 'Една тиха пролетна вечер, когато над Пловдив заблестяха първите звезди, до прозореца на малката Искра и кака Диди долетя нежен, сияен лилав звезден кит.\n\nДо муцунката му весело потрепваше малката феичка Цвете със синя камбанка. Тя разпръсна шепа златен прашец и тихо прошепна:\n\n„Хванете се здраво, момичета! Тази нощ звездите ще ви разкажат своята тайна.“\n\nИ китът се издигна бавно, високо над белите облаци, докато синята Земя заблестя под тях като тиха перла.',
               sky: ['#142454', '#2c1e5e'],
               num: 3,
               video: 'iskra_media/01_izlitane.mp4',
@@ -2532,7 +2532,7 @@
             {
               ch: 'ГЛАВА IV',
               title: 'Най-топлата звезда е у дома',
-              text: 'Но колкото и чуден да беше безкрайният Космос, една топла светлинка долу на Земята светеше по-ярко от всички съзвездия.\n\nВ мекия златен здрач звездният кит се спусна плавно към уютната дървена тераса на тяхната къщичка, огряна от светещия фенер.\n\nТам, прегърнати и сияещи от радост, ги чакаха мама и тати. Феичката Цвете кацна тихо на парапета, а Диди и Искра им замахаха с пълни от щастие сърца.',
+              text: 'Но колкото и чуден да беше безкрайният Космос, една топла светлинка долу на Земята светеше по-ярко от всяко звездно небе.\n\nВ мекия златен здрач звездният кит се спусна плавно към уютната дървена тераса на тяхната къщичка, огряна от светещия фенер.\n\nТам, прегърнати и сияещи от радост, ги чакаха мама и тати. Феичката Цвете кацна тихо на парапета, а Диди и Искра им замахаха с пълни от щастие сърца.',
               sky: ['#1e293b', '#4338ca'],
               num: 9,
               video: 'iskra_media/04_zavrashtane_doma.mp4',
@@ -2541,8 +2541,8 @@
             },
             {
               ch: 'ГЛАВА V',
-              title: 'Под завивката от съзвездия',
-              text: 'Скоро в тихата стая настъпи най-сладкият покой. Диди и Искра заспаха гушнати под синьото одеяло, извезано със златни съзвездия, а на крачетата им кротко заспа и малката феичка Цвете.\n\nДо тях мама и тати ги гледаха с безкрайна обич, докато лунният сърп пазеше сънищата им.\n\nВсяка съдба започва с една малка, сияйна мечта, а любовта я води цял живот. Лека нощ, мили Искрице и Диди.',
+              title: 'Под завивката от звезди',
+              text: 'Скоро в тихата стая настъпи най-сладкият покой. Диди и Искра заспаха гушнати под синьото одеяло, извезано със златни звезди, а на крачетата им кротко заспа и малката феичка Цвете.\n\nДо тях мама и тати ги гледаха с безкрайна обич, докато лунният сърп пазеше сънищата им.\n\nВсяка съдба започва с една малка, сияйна мечта, а любовта я води цял живот. Лека нощ, мили Искрице и Диди.',
               sky: ['#312468', '#d97706'],
               num: 11,
               video: 'iskra_media/05_sladak_san.mp4',
@@ -2755,8 +2755,8 @@
         // last sheet: Back Hardcover (front = endpaper, back = backCover)
         let sheets = [];
         let currentSheet = 0; // 0 = closed front, sheets.length = closed back
-        let flipDurationMs = 1500;
-        let fastMode = true; // default ~1.5s; toggle switches to slow ~2.6s
+        let flipDurationMs = 2200;
+        let fastMode = true; // default ~2.2s smooth; toggle switches to slow ~3.0s
 
         const imgCache = new Map();
         let endpaperCanvas = null;
@@ -2961,6 +2961,7 @@
           if (!wrapObserverAttached && typeof ResizeObserver !== 'undefined') {
             wrapObserverAttached = true;
             new ResizeObserver(() => {
+              if (turnState.active || turnState.dragging) return;
               const nr = wrap.getBoundingClientRect();
               if (Math.round(nr.width) !== lastWrapW || Math.round(nr.height) !== lastWrapH) {
                 resize();
@@ -4033,7 +4034,7 @@
           } else {
             const commit = (swipeDir === turnState.dir)
               ? true
-              : (turnState.dir > 0 ? turnState.tipX < pw * 0.36 : turnState.tipX > -pw * 0.36);
+              : (turnState.dir > 0 ? turnState.tipX < pw * 0.58 : turnState.tipX > -pw * 0.58);
             turnState.commit = commit;
             const isB = turnState.curlCorner.startsWith('b');
             turnState.fromX = turnState.tipX;
@@ -4051,9 +4052,9 @@
 
         function toggleSpeed() {
           fastMode = !fastMode;
-          flipDurationMs = fastMode ? 1500 : 2500;
+          flipDurationMs = fastMode ? 2200 : 3000;
           const u = t('с', 's');
-          $('btnSpeedToggle').textContent = fastMode ? `⚡ 1.5${u}` : `🐢 2.5${u}`;
+          $('btnSpeedToggle').textContent = fastMode ? `⚡ 2.2${u}` : `🐢 3.0${u}`;
         }
 
         function getCurrentSpreadIndices() {
@@ -8756,8 +8757,8 @@
         setTxt('btnReaderNext', 'Следваща →', 'Next →');
 
         if ($('btnSpeedToggle')) {
-          const fast = BookPhysics.getSpeedMs() <= 1600;
-          $('btnSpeedToggle').textContent = fast ? t('⚡ 1.5с', '⚡ 1.5s') : t('🐢 2.5с', '🐢 2.5s');
+          const fast = BookPhysics.getSpeedMs() <= 2300;
+          $('btnSpeedToggle').textContent = fast ? t('⚡ 2.2с', '⚡ 2.2s') : t('🐢 3.0с', '🐢 3.0s');
         }
         if ($('btnLullabyToggle')) {
           $('btnLullabyToggle').textContent = LullabyPlayer.isPlaying() ? t('🎵 Спри музика', '🎵 Stop music') : t('🎵 Мелодия', '🎵 Lullaby');
