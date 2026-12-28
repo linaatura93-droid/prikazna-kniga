@@ -3081,28 +3081,40 @@
             if (!Ctx) return;
             if (!flipAudioCtx) flipAudioCtx = new Ctx();
             if (flipAudioCtx.state === 'suspended') flipAudioCtx.resume();
-            const dur = isHard ? 0.21 : 0.16;
-            const len = Math.floor(flipAudioCtx.sampleRate * dur);
-            const buf = flipAudioCtx.createBuffer(1, len, flipAudioCtx.sampleRate);
+            const dur = isHard ? 0.52 : 0.68;
+            const sr = flipAudioCtx.sampleRate;
+            const len = Math.floor(sr * dur);
+            const buf = flipAudioCtx.createBuffer(1, len, sr);
             const data = buf.getChannelData(0);
+            // Smooth pink-filtered paper rustle with natural lift -> sweep -> soft settle envelope
+            let b0 = 0, b1 = 0, b2 = 0;
             for (let i = 0; i < len; i++) {
               const t = i / len;
-              const env = Math.sin(Math.PI * Math.pow(t, 0.65));
-              data[i] = (Math.random() * 2 - 1) * env;
+              const lift = Math.sin(Math.min(1, t / 0.25) * Math.PI * 0.5);
+              const sweep = Math.sin(Math.PI * Math.pow(t, 0.78));
+              const settle = t > 0.72 ? (0.45 + 0.55 * Math.sin(((t - 0.72) / 0.28) * Math.PI)) : 1;
+              const env = lift * sweep * settle;
+              const white = Math.random() * 2 - 1;
+              b0 = 0.997 * b0 + white * 0.029;
+              b1 = 0.985 * b1 + white * 0.032;
+              b2 = 0.950 * b2 + white * 0.048;
+              data[i] = (b0 + b1 + b2 + white * 0.09) * 1.45 * env;
             }
             const src = flipAudioCtx.createBufferSource();
             src.buffer = buf;
 
             const filter = flipAudioCtx.createBiquadFilter();
             filter.type = 'bandpass';
-            filter.frequency.setValueAtTime(isHard ? 380 : 1050, flipAudioCtx.currentTime);
-            filter.frequency.exponentialRampToValueAtTime(isHard ? 160 : 480, flipAudioCtx.currentTime + dur);
-            filter.Q.value = isHard ? 1.1 : 1.5;
+            const nowT = flipAudioCtx.currentTime;
+            filter.frequency.setValueAtTime(isHard ? 260 : 480, nowT);
+            filter.frequency.linearRampToValueAtTime(isHard ? 420 : 880, nowT + dur * 0.42);
+            filter.frequency.exponentialRampToValueAtTime(isHard ? 170 : 340, nowT + dur);
+            filter.Q.value = isHard ? 0.95 : 0.85;
 
             const gain = flipAudioCtx.createGain();
-            gain.gain.setValueAtTime(0.001, flipAudioCtx.currentTime);
-            gain.gain.linearRampToValueAtTime(isHard ? 0.16 : 0.11, flipAudioCtx.currentTime + 0.025);
-            gain.gain.exponentialRampToValueAtTime(0.001, flipAudioCtx.currentTime + dur);
+            gain.gain.setValueAtTime(0.001, nowT);
+            gain.gain.linearRampToValueAtTime(isHard ? 0.24 : 0.20, nowT + 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, nowT + dur);
 
             src.connect(filter);
             filter.connect(gain);
@@ -3132,7 +3144,9 @@
           turnPending = false;
         }
 
+        let turnPendingSince = 0;
         function triggerTurn(dir, useHero = false, corner = null) {
+          if (turnPending && (performance.now() - turnPendingSince) > 1200) turnPending = false;
           if (turnState.active || turnPending) return;
           const total = sheets.length;
           const sheetIdx = dir > 0 ? currentSheet : currentSheet - 1;
@@ -3177,6 +3191,7 @@
 
           if (useHero && HelperSystem.hasHelper()) {
             turnPending = true;
+            turnPendingSince = performance.now();
             const spineX = centerX + getBookOffsetX();
             const isB = chosenCorner.startsWith('b');
             // Approach the EXACT point where the flip starts (zero jump/teleport!)
@@ -3257,7 +3272,14 @@
           return x >= spineX - pw - margin && x <= spineX + pw + margin;
         }
 
+        let lastPointerDownAt = 0;
         cv.addEventListener('pointerdown', (e) => {
+          const nowP = performance.now();
+          if (activePointers.size > 0 && (nowP - lastPointerDownAt) > 1800) {
+            activePointers.clear();
+            pinchState = null;
+          }
+          lastPointerDownAt = nowP;
           const pt = getCanvasCoords(e);
           activePointers.set(e.pointerId, { sx: pt.sx, sy: pt.sy });
 
@@ -3528,6 +3550,7 @@
 
         cv.addEventListener('pointerup', onPointerUp);
         cv.addEventListener('pointercancel', onPointerUp);
+        cv.addEventListener('lostpointercapture', onPointerUp);
         cv.addEventListener('pointerleave', () => { hoverPeek.target = 0; });
 
         function toggleSpeed() {
