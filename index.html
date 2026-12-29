@@ -3201,14 +3201,6 @@
                   }
                   const pg = v._posterCanvas.getContext('2d');
                   pg.drawImage(v, 0, 0, pwC, phC);
-                  // Precompute tiny soft ambient edge backdrop once per video (eliminates dark side bars at ~0ms cost)
-                  if (!v._ambientCanvas) v._ambientCanvas = document.createElement('canvas');
-                  v._ambientCanvas.width = 48;
-                  v._ambientCanvas.height = 64;
-                  const ag = v._ambientCanvas.getContext('2d');
-                  ag.imageSmoothingEnabled = true;
-                  ag.imageSmoothingQuality = 'high';
-                  ag.drawImage(v, 0, 0, 48, 64);
                 } catch (_) {}
               }
             };
@@ -3358,30 +3350,21 @@
           return 0;
         }
 
-        function drawVideoContain(src, sw, sh, x, y, w, h, ambientCv) {
-          if (ambientCv) {
-            ctx.drawImage(ambientCv, x, y, w, h);
-            ctx.fillStyle = 'rgba(10, 16, 36, 0.34)';
-            ctx.fillRect(x, y, w, h);
-          } else {
-            ctx.fillStyle = '#0f1730';
-            ctx.fillRect(x, y, w, h);
-          }
+        function drawVideoContain(src, sw, sh, x, y, w, h) {
           const sAsp = sw / Math.max(1, sh);
           const rAsp = w / Math.max(1, h);
-          let dw = w, dh = h, dx = x, dy = y;
+          let sx = 0, sy = 0, cw = sw, ch = sh;
           if (Math.abs(sAsp - rAsp) > 0.02) {
             if (sAsp > rAsp) {
-              dw = w;
-              dh = w / sAsp;
-              dy = y + (h - dh) * 0.5;
+              cw = sh * rAsp;
+              sx = (sw - cw) * 0.5;
             } else {
-              dh = h;
-              dw = h * sAsp;
-              dx = x + (w - dw) * 0.5;
+              ch = sw / rAsp;
+              // Top-balanced edge-to-edge cover (0.18) preserves sky/Moon/Sun/characters with zero blurred edges
+              sy = (sh - ch) * 0.18;
             }
           }
-          ctx.drawImage(src, dx, dy, dw, dh);
+          ctx.drawImage(src, sx, sy, cw, ch, x, y, w, h);
         }
 
         function drawImageSafe(img, x, y, w, h) {
@@ -3393,17 +3376,17 @@
           if (!img) return;
           if (img instanceof HTMLVideoElement) {
             if ((turnState.active || hoverPeek.amount > 0.01 || img.readyState < 2) && img._posterCanvas) {
-              drawVideoContain(img._posterCanvas, img._posterCanvas.width, img._posterCanvas.height, x, y, w, h, img._ambientCanvas);
+              drawVideoContain(img._posterCanvas, img._posterCanvas.width, img._posterCanvas.height, x, y, w, h);
               return;
             }
             if (img.readyState >= 2 && img.videoWidth > 0 && img.videoHeight > 0) {
-              drawVideoContain(img, img.videoWidth, img.videoHeight, x, y, w, h, img._ambientCanvas);
+              drawVideoContain(img, img.videoWidth, img.videoHeight, x, y, w, h);
               if (img._posterCanvas && Number.isFinite(img.duration) && img.duration > 1.2) {
                 const rem = img.duration - img.currentTime;
                 if (rem >= 0 && rem < 0.45) {
                   ctx.save();
                   ctx.globalAlpha = Math.max(0, Math.min(1, 1 - rem / 0.45));
-                  drawVideoContain(img._posterCanvas, img._posterCanvas.width, img._posterCanvas.height, x, y, w, h, img._ambientCanvas);
+                  drawVideoContain(img._posterCanvas, img._posterCanvas.width, img._posterCanvas.height, x, y, w, h);
                   ctx.restore();
                 }
               }
@@ -7149,20 +7132,12 @@
           const drawFit = (el, sw, sh) => {
             if (!sw || !sh) return;
             const sAsp = sw / sh, rAsp = W / H;
-            let dw = W, dh = H, dx = 0, dy = 0;
+            let sx = 0, sy = 0, cw = sw, ch = sh;
             if (Math.abs(sAsp - rAsp) > 0.02) {
-              // Soft ambient edge bleed so 300 DPI print pages have no stark dark side bars
-              const amb = document.createElement('canvas');
-              amb.width = 48; amb.height = 64;
-              const ag = amb.getContext('2d');
-              ag.drawImage(el, 0, 0, 48, 64);
-              g.drawImage(amb, 0, 0, W, H);
-              g.fillStyle = 'rgba(10, 16, 36, 0.34)';
-              g.fillRect(0, 0, W, H);
-              if (sAsp > rAsp) { dh = W / sAsp; dy = (H - dh) * 0.5; }
-              else { dw = H * sAsp; dx = (W - dw) * 0.5; }
+              if (sAsp > rAsp) { cw = sh * rAsp; sx = (sw - cw) * 0.5; }
+              else { ch = sw / rAsp; sy = (sh - ch) * 0.18; }
             }
-            g.drawImage(el, dx, dy, dw, dh);
+            g.drawImage(el, sx, sy, cw, ch, 0, 0, W, H);
           };
           if (isVideoSrc(src)) {
             await new Promise((res) => {
