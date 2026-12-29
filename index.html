@@ -858,6 +858,7 @@
         <span id="pageLabel">Предна корица</span>
         <button type="button" class="btn btn-sm" id="btnNext" aria-label="Следваща страница">→</button>
         <button type="button" class="btn btn-sm btn-gold" id="btnNarrator">🗣️ Разказвач</button>
+        <button type="button" class="btn btn-sm" id="btnLullabyQuick" title="Вкл./Изкл. приспивна мелодия">🎵</button>
       </div>
 
       <div class="dock-row dock-row-extra">
@@ -2483,6 +2484,20 @@
           studio: 'Приказно 3D Студио',
           frontText: 'Искра и шепотът на съзвездията. Една тиха, вълшебна приказка, родена под звездите на Пловдив.',
           backText: 'Всяка съдба започва с една малка, сияйна мечта. Това е вълшебната история на една малка Искрица, която пропътува целия звезден свод, за да намери своя дом — приказка за мечтите, силата на сърцето и светлината, която всяко дете носи в себе си.',
+          dedicationPages: [
+            {
+              title: 'За нашите мили Искра и Диди',
+              body: 'Тази вълшебна приказка е родена под звездите на Пловдив специално за вас, две любими сестрички.\n\nНека светлината, добротата и мечтите ви винаги озаряват света около вас.',
+              sign: 'С безкрайна обич, Мама и Тати ✦',
+              num: 1
+            },
+            {
+              title: '✦  На добър час  ✦',
+              body: 'Всяко дете идва на този свят със свое неповторимо звездно небе.\n\nНа следващите страници ви очакват наталната карта на Искра и вълшебното пътешествие с феичката Цвете и звездния кит.',
+              sign: '✦  Приказно 3D Студио  ✦',
+              num: 2
+            }
+          ],
           natalPages: [
             {
               ch: 'НАТАЛНА КАРТА',
@@ -2565,6 +2580,20 @@
           studio: 'Fairy 3D Studio',
           frontText: 'Iskra and the Whisper of the Constellations. A quiet, magical fairytale born beneath the stars of Plovdiv.',
           backText: 'Every destiny begins with a tiny, radiant dream. This is the magical story of little Iskra, who journeyed across the starry vault to find her home — a tale of dreams, the strength of the heart, and the light every child carries within.',
+          dedicationPages: [
+            {
+              title: 'For Our Sweet Iskra and Didi',
+              body: 'This magical fairytale was born beneath the stars of Plovdiv especially for you, two beloved sisters.\n\nMay light, kindness, and your brightest dreams always illuminate the world around you.',
+              sign: 'With endless love, Mom & Dad ✦',
+              num: 1
+            },
+            {
+              title: '✦  Bon Voyage  ✦',
+              body: 'Every child arrives in this world beneath a sky uniquely their own.\n\nOn the next pages await Iskra’s natal chart and a magical journey with fairy Tsvete and the starry whale.',
+              sign: '✦  Fairy 3D Studio  ✦',
+              num: 2
+            }
+          ],
           natalPages: [
             {
               ch: 'NATAL CHART',
@@ -2683,7 +2712,15 @@
         const pageAudios = [];
         const pageAudiosDad = [];
 
-        // Pages 1-2: Iskra's Natal Chart + Constellation Text (upgraded async to high-res SVG1+SVG2 by hydrateIskraNatalPages)
+        // Pages 1-2: Personal Dedication for Iskra & Didi (upgraded async by hydrateIskraPages)
+        (copy.dedicationPages || []).forEach((dp) => {
+          pages.push(drawIskraStoryPage({ ch: '✦', title: dp.title, text: dp.body, num: dp.num }));
+          pageTexts.push('');
+          pageAudios.push('');
+          pageAudiosDad.push('');
+        });
+
+        // Pages 3-4: Iskra's Natal Chart + Constellation Text (upgraded async to high-res SVG1+SVG2 by hydrateIskraPages)
         copy.natalPages.forEach((np) => {
           pages.push(drawIskraStoryPage(np));
           pageTexts.push(np.text);
@@ -2691,7 +2728,7 @@
           pageAudiosDad.push(np.audioDad || '');
         });
 
-        // Pages 3-12: 5 Story Text Pages (Left) + 5 Animated MP4 Video Chapters (Right)
+        // Pages 5-14: 5 Story Text Pages (Left) + 5 Animated MP4 Video Chapters (Right)
         copy.chapters.forEach((ch) => {
           pages.push(drawIskraStoryPage(ch));
           pageTexts.push(ch.text);
@@ -5486,9 +5523,12 @@
         function playSpreadAudio() {
           stopAudio();
           updateCaptionForCurrentSpread();
-          if (!narratorOn || pausedForFlip) return;
-          if (typeof LullabyPlayer !== 'undefined' && LullabyPlayer.isPlaying && LullabyPlayer.isPlaying()) {
-            LullabyPlayer.stop();
+          if (!narratorOn || pausedForFlip) {
+            if (typeof LullabyPlayer !== 'undefined' && LullabyPlayer.setDucked) LullabyPlayer.setDucked(false);
+            return;
+          }
+          if (typeof LullabyPlayer !== 'undefined' && LullabyPlayer.setDucked) {
+            LullabyPlayer.setDucked(true);
           }
 
           const sid = playSession;
@@ -5627,11 +5667,12 @@
             const info = BookPhysics.getCurrentSpreadIndices();
             if (['Приказката за Искрицата', 'The Tale of Iskra'].includes(bookData.title) &&
                 info.type === 'front') {
-              BookPhysics.goToSpread(2);
+              BookPhysics.goToSpread(3);
             }
             playSpreadAudio();
           } else {
             stopAudio();
+            if (typeof LullabyPlayer !== 'undefined' && LullabyPlayer.setDucked) LullabyPlayer.setDucked(false);
             updateCaptionForCurrentSpread();
           }
         });
@@ -6730,14 +6771,22 @@
           const pages = bookData.pages || [];
           for (let i = 0; i < pages.length; i++) {
             const num = String(i + 1).padStart(2, '0');
-            if (isIskra && i === 0 && natalSvgs && natalSvgs.svg1 && typeof NatalRenderer !== 'undefined') {
+            if (isIskra && i < 2 && copy.dedicationPages && copy.dedicationPages[i] && typeof TextPageStudio !== 'undefined' && TextPageStudio.buildTextPageSvg) {
+              const dp = copy.dedicationPages[i];
+              const svg = TextPageStudio.buildTextPageSvg({
+                template: 'dedication', theme: 'parchment', frame: 'celestial', ornament: 'moon',
+                title: dp.title, body: dp.body, sign: dp.sign
+              });
+              const d = await NatalRenderer.rasterizeSvg(svg, 2400, 3200, 'image/jpeg', 0.95);
+              out.push({ name: `${prefixDir}/${num}_${isEn ? 'Dedication' : 'Посвещение'}.jpg`, data: await dataUrlToBytes(d) });
+            } else if (isIskra && i === 2 && natalSvgs && natalSvgs.svg1 && typeof NatalRenderer !== 'undefined') {
               const d = await NatalRenderer.rasterizeSvg(natalSvgs.svg1, 2400, 3200, 'image/jpeg', 0.95);
               out.push({ name: `${prefixDir}/${num}_${isEn ? 'Natal_Wheel' : 'Натална_карта'}.jpg`, data: await dataUrlToBytes(d) });
-            } else if (isIskra && i === 1 && natalSvgs && natalSvgs.svg2 && typeof NatalRenderer !== 'undefined') {
+            } else if (isIskra && i === 3 && natalSvgs && natalSvgs.svg2 && typeof NatalRenderer !== 'undefined') {
               const d = await NatalRenderer.rasterizeSvg(natalSvgs.svg2, 2400, 3200, 'image/jpeg', 0.95);
               out.push({ name: `${prefixDir}/${num}_${isEn ? 'Natal_Message' : 'Звездно_послание'}.jpg`, data: await dataUrlToBytes(d) });
-            } else if (isIskra && i >= 2 && i % 2 === 0 && typeof TextPageStudio !== 'undefined' && TextPageStudio.buildTextPageSvg) {
-              const ch = copy.chapters[(i - 2) / 2];
+            } else if (isIskra && i >= 4 && i % 2 === 0 && typeof TextPageStudio !== 'undefined' && TextPageStudio.buildTextPageSvg) {
+              const ch = copy.chapters[(i - 4) / 2];
               if (ch) {
                 const svg = TextPageStudio.buildTextPageSvg({
                   template: 'iskra_story', theme: 'parchment', frame: 'celestial', ornament: 'moon',
@@ -8547,7 +8596,16 @@
           const svg1 = NatalRenderer.buildPage1Svg(chart, { prefix: 'iskra-p1-', theme: 'parchment' });
           const svg2 = NatalRenderer.buildPage2Svg(chart, { prefix: 'iskra-p2-', theme: 'parchment' });
 
+          const dedJobs = (copy.dedicationPages || []).map((dp) => {
+            const dSvg = TextPageStudio.buildTextPageSvg({
+              template: 'dedication', theme: 'parchment', frame: 'celestial', ornament: 'moon',
+              title: dp.title, body: dp.body, sign: dp.sign
+            });
+            return NatalRenderer.rasterizeSvg(dSvg, 900, 1200, 'image/jpeg', 0.93);
+          });
+
           const jobs = [
+            ...dedJobs,
             NatalRenderer.rasterizeSvg(svg1, 1200, 1600, 'image/jpeg', 0.95),
             NatalRenderer.rasterizeSvg(svg2, 1200, 1600, 'image/jpeg', 0.95),
             ...copy.chapters.map((ch) => {
@@ -8567,11 +8625,13 @@
 
           const results = await Promise.all(jobs);
           if (!['Приказката за Искрицата', 'The Tale of Iskra'].includes(bookData.title)) return;
-          if (bookData.pages.length >= 12) {
+          if (bookData.pages.length >= 14) {
             bookData.pages[0] = results[0];
             bookData.pages[1] = results[1];
+            bookData.pages[2] = results[2];
+            bookData.pages[3] = results[3];
             copy.chapters.forEach((_, idx) => {
-              bookData.pages[2 + idx * 2] = results[2 + idx];
+              bookData.pages[4 + idx * 2] = results[4 + idx];
             });
             BookPhysics.rebuildSheets();
           }
@@ -8724,46 +8784,95 @@
       // === Gentle Synthesized Music-Box Lullaby ===
       const LullabyPlayer = (() => {
         let playing = false;
+        let ducked = false;
         let ctx = null;
+        let masterGain = null;
         let timer = 0;
         let stepIdx = 0;
-        const notes = [523.25, 659.25, 783.99, 659.25, 698.46, 880.00, 783.99, 0,
-                       587.33, 698.46, 880.00, 783.99, 659.25, 523.25, 587.33, 0];
+        // Brahms' Lullaby (Wiegenlied) in F major — gentle classical nocturne / harp music-box
+        // Each step: [melodyFreq, bassFreq, durationMs]
+        const score = [
+          [440.00, 174.61, 460], [440.00, 0, 460], [523.25, 261.63, 920],
+          [440.00, 174.61, 460], [440.00, 0, 460], [523.25, 261.63, 920],
+          [440.00, 174.61, 460], [523.25, 0, 460], [698.46, 220.00, 920],
+          [659.25, 261.63, 920], [587.33, 233.08, 920], [587.33, 0, 460], [523.25, 0, 920],
+          [392.00, 196.00, 460], [440.00, 0, 460], [466.16, 261.63, 920],
+          [392.00, 196.00, 460], [392.00, 0, 460], [440.00, 261.63, 460], [466.16, 0, 920],
+          [392.00, 196.00, 460], [466.16, 0, 460], [659.25, 261.63, 460], [587.33, 0, 460],
+          [523.25, 174.61, 690], [587.33, 0, 460], [523.25, 0, 1380],
+          [349.23, 174.61, 460], [349.23, 0, 460], [698.46, 220.00, 920],
+          [587.33, 233.08, 460], [466.16, 0, 460], [523.25, 174.61, 920],
+          [440.00, 220.00, 460], [349.23, 0, 460], [466.16, 233.08, 460], [523.25, 261.63, 460],
+          [440.00, 174.61, 1380], [0, 0, 620]
+        ];
 
-        function playNote(freq) {
-          if (!ctx || !freq) return;
+        function syncMasterVol() {
+          if (!ctx || !masterGain) return;
+          const target = playing ? (ducked ? 0.24 : 0.88) : 0.0001;
+          masterGain.gain.setTargetAtTime(target, ctx.currentTime, 0.25);
+        }
+
+        function playTone(freq, vol, durSec) {
+          if (!ctx || !masterGain || !freq) return;
           try {
             const now = ctx.currentTime;
             const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
+            const over = ctx.createOscillator();
+            const filter = ctx.createBiquadFilter();
+            const g = ctx.createGain();
             osc.type = 'sine';
             osc.frequency.setValueAtTime(freq, now);
+            over.type = 'triangle';
+            over.frequency.setValueAtTime(freq * 2, now);
 
-            gain.gain.setValueAtTime(0.0001, now);
-            gain.gain.linearRampToValueAtTime(0.042, now + 0.04);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.95);
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(1600, now);
 
-            osc.connect(gain);
-            gain.connect(ctx.destination);
+            const overGain = ctx.createGain();
+            overGain.gain.setValueAtTime(0.08, now);
+
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(vol, now + 0.08);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+
+            osc.connect(filter);
+            over.connect(overGain);
+            overGain.connect(filter);
+            filter.connect(g);
+            g.connect(masterGain);
+
             osc.start(now);
-            osc.stop(now + 1.0);
+            over.start(now);
+            osc.stop(now + durSec + 0.05);
+            over.stop(now + durSec + 0.05);
           } catch (_) {}
         }
 
         function tick() {
           if (!playing) return;
-          playNote(notes[stepIdx % notes.length]);
+          const [mel, bass, ms] = score[stepIdx % score.length];
+          if (mel) playTone(mel, 0.036, 1.55);
+          if (bass) playTone(bass, 0.022, 1.85);
           stepIdx++;
-          timer = setTimeout(tick, 620);
+          timer = setTimeout(tick, ms);
         }
 
-        function setPlaying(next) {
-          playing = !!next;
+        function syncButtons() {
           const btn = $('btnLullabyToggle');
           if (btn) {
             btn.textContent = playing ? t('🎵 Спри музика', '🎵 Stop music') : t('🎵 Мелодия', '🎵 Lullaby');
             btn.classList.toggle('btn-active', playing);
           }
+          const qBtn = $('btnLullabyQuick');
+          if (qBtn) {
+            qBtn.textContent = playing ? '🔇🎵' : '🎵';
+            qBtn.classList.toggle('btn-active', playing);
+          }
+        }
+
+        function setPlaying(next) {
+          playing = !!next;
+          syncButtons();
           clearTimeout(timer);
           if (playing) {
             try {
@@ -8771,9 +8880,16 @@
               if (!Ctx) return;
               if (!ctx) ctx = new Ctx();
               if (ctx.state === 'suspended') ctx.resume();
+              if (!masterGain) {
+                masterGain = ctx.createGain();
+                masterGain.connect(ctx.destination);
+              }
+              syncMasterVol();
               stepIdx = 0;
               tick();
             } catch (_) {}
+          } else {
+            syncMasterVol();
           }
         }
 
@@ -8784,14 +8900,17 @@
         return {
           toggle: () => setPlaying(!playing),
           stop: () => setPlaying(false),
+          setDucked: (d) => { ducked = !!d; syncMasterVol(); },
+          syncButtons,
           isPlaying: () => playing
         };
       })();
 
       if ($('btnLullabyToggle')) {
-        $('btnLullabyToggle').addEventListener('click', () => {
-          LullabyPlayer.toggle();
-        });
+        $('btnLullabyToggle').addEventListener('click', () => LullabyPlayer.toggle());
+      }
+      if ($('btnLullabyQuick')) {
+        $('btnLullabyQuick').addEventListener('click', () => LullabyPlayer.toggle());
       }
 
       // === Collapsible / Slideable Bottom Dock ===
