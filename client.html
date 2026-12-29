@@ -2483,6 +2483,29 @@
           const c = document.createElement('canvas');
           c.width = 600; c.height = 800;
           const g = c.getContext('2d');
+          if (IS_DEMO_EDITION) {
+            // Crisp pure white paper leaf with subtle realistic spine shadow only (zero colors)
+            g.fillStyle = '#ffffff';
+            g.fillRect(0, 0, 600, 800);
+            const spGrad = side === 'left'
+              ? g.createLinearGradient(545, 0, 600, 0)
+              : g.createLinearGradient(0, 0, 55, 0);
+            if (side === 'left') {
+              spGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+              spGrad.addColorStop(1, 'rgba(0, 0, 0, 0.10)');
+              g.fillStyle = spGrad;
+              g.fillRect(545, 0, 55, 800);
+            } else {
+              spGrad.addColorStop(0, 'rgba(0, 0, 0, 0.10)');
+              spGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+              g.fillStyle = spGrad;
+              g.fillRect(0, 0, 55, 800);
+            }
+            g.strokeStyle = 'rgba(0, 0, 0, 0.08)';
+            g.lineWidth = 1;
+            g.strokeRect(18, 18, 564, 764);
+            return c;
+          }
           // Warm vintage aged storybook parchment base
           const bg = g.createRadialGradient(300, 380, 40, 300, 400, 520);
           bg.addColorStop(0, '#fdf9ed');
@@ -2613,7 +2636,7 @@
             c.width = 900;
             c.height = 1200;
             const g = c.getContext('2d');
-            g.fillStyle = '#f8efdc';
+            g.fillStyle = IS_DEMO_EDITION ? '#ffffff' : '#f8efdc';
             g.fillRect(0, 0, c.width, c.height);
             const im = new Image();
             im.decoding = 'async';
@@ -3041,9 +3064,15 @@
           const edgeY = topY - lift;
           const edgeH = ph + lift * 2;
           const eg = ctx.createLinearGradient(outerX, edgeY, outerX, edgeY + edgeH);
-          eg.addColorStop(0, '#f3d999');
-          eg.addColorStop(0.5, '#c89b44');
-          eg.addColorStop(1, '#9c7328');
+          if (IS_DEMO_EDITION) {
+            eg.addColorStop(0, '#e5e5e5');
+            eg.addColorStop(0.5, '#b8b8b8');
+            eg.addColorStop(1, '#8c8c8c');
+          } else {
+            eg.addColorStop(0, '#f3d999');
+            eg.addColorStop(0.5, '#c89b44');
+            eg.addColorStop(1, '#9c7328');
+          }
           ctx.fillStyle = eg;
           ctx.fillRect(showFront ? outerX : outerX - edgeW, edgeY, edgeW, edgeH);
           ctx.restore();
@@ -3331,10 +3360,10 @@
           // Subtle physical hardcover board rim peeking 4px behind open inner spreads
           if (hasLeft && hasRight && leftIdx < total - 1 && rightIdx > 0) {
             ctx.save();
-            ctx.fillStyle = '#241a10';
+            ctx.fillStyle = IS_DEMO_EDITION ? '#262626' : '#241a10';
             traceRoundedRect(spineX - pw - 5, topY - 4, pw * 2 + 10, ph + 8, 9, 9, 9, 9);
             ctx.fill();
-            ctx.strokeStyle = 'rgba(218, 178, 96, 0.55)';
+            ctx.strokeStyle = IS_DEMO_EDITION ? 'rgba(220, 220, 220, 0.45)' : 'rgba(218, 178, 96, 0.55)';
             ctx.lineWidth = 1.2;
             ctx.stroke();
             ctx.restore();
@@ -9986,12 +10015,16 @@
             tab.style.display = 'none';
           });
         }
-        // Client-only curated backgrounds: Forest + Stitch, Water + Mermaid, Space
+        // Client-only curated backgrounds: Demo = Космос & Гора only; Client = Forest + Stitch, Water + Mermaid, Space
         if ($('bgButtons')) {
-          $('bgButtons').querySelectorAll('[data-bg="stars"], [data-bg="snow"], [data-bg="milkyway"]').forEach((b) => {
+          const hideSel = IS_DEMO_EDITION
+            ? '[data-bg="stars"], [data-bg="snow"], [data-bg="milkyway"], [data-bg="underwater"]'
+            : '[data-bg="stars"], [data-bg="snow"], [data-bg="milkyway"]';
+          $('bgButtons').querySelectorAll(hideSel).forEach((b) => {
             b.style.display = 'none';
           });
-          if (!['forest', 'underwater', 'cosmos'].includes(clientPayload.bgMode)) {
+          const allowedBgs = IS_DEMO_EDITION ? ['forest', 'cosmos'] : ['forest', 'underwater', 'cosmos'];
+          if (!allowedBgs.includes(clientPayload.bgMode)) {
             BgEngine.setMode('cosmos');
             $('bgButtons').querySelectorAll('[data-bg]').forEach((b) => b.classList.remove('btn-active'));
             const cosBtn = $('bgButtons').querySelector('[data-bg="cosmos"]');
@@ -10063,7 +10096,7 @@
         setSpan('#helperTabs [data-cat="transport"]', '🛸 Транспорт', '🛸 Transport');
         setTxt('btnHelperOff', '✕ Без герой', '✕ No hero');
 
-        setSpan('#bgPopover .picker-head span', '🌌 Атмосферен фон', '🌌 Atmospheric Background');
+        setSpan('#bgPopover .picker-head span', IS_DEMO_EDITION ? 'Фон' : '🌌 Атмосферен фон', IS_DEMO_EDITION ? 'Background' : '🌌 Atmospheric Background');
         setSpan('#bgButtons [data-bg="stars"]', '✨ Звезди', '✨ Stars');
         setSpan('#bgButtons [data-bg="snow"]', '❄️ Сняг', '❄️ Snow');
         setSpan('#bgButtons [data-bg="milkyway"]', '🌌 Млечен път', '🌌 Milky Way');
