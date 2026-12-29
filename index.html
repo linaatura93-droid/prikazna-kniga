@@ -772,9 +772,9 @@
           <div style="margin-top:4px; padding-top:8px; border-top:1px solid rgba(232,196,124,0.22);">
             <label for="clientPackageTier" id="lblPackageTier" style="display:block; font-size:11.5px; color:var(--muted); margin-bottom:5px;">🎁 Избери клиентски пакет:</label>
             <select id="clientPackageTier" class="input" style="width:100%; font-size:12.5px; padding:7px 9px;">
-              <option value="basic">1. Базов (€25) — Книга + Инструкции</option>
-              <option value="standard" selected>2. Приказен свят (€45) — + Натална карта</option>
-              <option value="vip">3. VIP (€75) — + Видео, Герой и Натална</option>
+              <option value="basic">1. Базов (€15) — Книга + Инструкции</option>
+              <option value="standard" selected>2. Приказен свят (€25) — + Натална карта</option>
+              <option value="vip">3. VIP (€39) — + Видео, Герой и Натална</option>
             </select>
           </div>
           <button type="button" class="btn" id="btnExportHtml">💾 Изтегли клиентска книга (.html)</button>
@@ -9003,9 +9003,9 @@
         setTxt('lblPackageTier', '🎁 Избери клиентски пакет:', '🎁 Choose Client Package:');
         const pkgSel = $('clientPackageTier');
         if (pkgSel && pkgSel.options.length >= 3) {
-          pkgSel.options[0].textContent = t('1. Базов (€25) — Книга + Инструкции', '1. Basic (€39) — Book + Guide');
-          pkgSel.options[1].textContent = t('2. Приказен свят (€45) — + Натална карта', '2. Fairy World (€69) — + Natal Chart');
-          pkgSel.options[2].textContent = t('3. VIP (€75) — + Видео, Герой и Натална', '3. VIP (€119) — + Video, Hero & Chart');
+          pkgSel.options[0].textContent = t('1. Базов (€15) — Книга + Инструкции', '1. Basic (€15) — Book + Guide');
+          pkgSel.options[1].textContent = t('2. Приказен свят (€25) — + Натална карта', '2. Fairy World (€25) — + Natal Chart');
+          pkgSel.options[2].textContent = t('3. VIP (€39) — + Видео, Герой и Натална', '3. VIP (€39) — + Video, Hero & Chart');
         }
         setTxt('btnExportHtml', '💾 Изтегли клиентска книга (.html)', '💾 Download Client Book (.html)');
         setTxt('btnExportClientZip', '📦 Клиентски пакет (.zip)', '📦 Client Gift Package (.zip)');
