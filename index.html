@@ -547,6 +547,11 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    body:has(.modal-backdrop.open) #toast {
+      top: auto;
+      bottom: 18px;
+    }
+
     /* Splash Loading Screen */
     #splashScreen {
       position: fixed;
@@ -767,8 +772,10 @@
           <button type="button" class="btn btn-sm picker-close" data-close-popover="studioPopover" aria-label="Затвори">✕</button>
         </div>
         <div class="studio-col">
+          <button type="button" class="btn btn-gold" id="btnOpenTemplates">🎁 Шаблони за поводи</button>
           <button type="button" class="btn" id="btnOpenNatal">✨ Натална карта</button>
           <button type="button" class="btn" id="btnOpenEditor">🎨 Направи своя книга</button>
+          <button type="button" class="btn" id="btnOpenQr">📱 QR код за подарък</button>
           <div style="margin-top:4px; padding-top:8px; border-top:1px solid rgba(232,196,124,0.22);">
             <label for="clientPackageTier" id="lblPackageTier" style="display:block; font-size:11.5px; color:var(--muted); margin-bottom:5px;">🎁 Избери клиентски пакет:</label>
             <select id="clientPackageTier" class="input" style="width:100%; font-size:12.5px; padding:7px 9px;">
@@ -983,6 +990,7 @@
             <input type="text" id="tplChildName" class="input" style="max-width:170px; padding:5px 8px; font-size:12px;" placeholder="Име на детето..." />
             <button type="button" class="btn btn-sm" id="btnTplBaptism">👶 Новородено / Кръщене</button>
             <button type="button" class="btn btn-sm" id="btnTplBirthday">🎂 Рожден ден</button>
+            <button type="button" class="btn btn-sm" id="btnOpenTemplatesFromEd">🎁 Шаблони за поводи</button>
           </div>
           <div class="row" style="gap:6px; flex-wrap:wrap;">
             <span id="draftStatusLabel" style="font-size:11.5px; color:var(--muted);"></span>
@@ -1134,13 +1142,13 @@
 
           <div class="field">
             <label for="ntName">Име на детето / героя</label>
-            <input type="text" id="ntName" class="input" value="Искрица" placeholder="Напр. Искрица, Максим, Елена..." />
+            <input type="text" id="ntName" class="input" value="Искра" placeholder="Напр. Искрица, Максим, Елена..." />
           </div>
 
           <div class="grid-2" style="gap:8px;">
             <div class="field">
               <label for="ntDate">Дата на раждане</label>
-              <input type="date" id="ntDate" class="input" value="2023-03-02" />
+              <input type="date" id="ntDate" class="input" value="2026-03-16" />
             </div>
             <div class="field">
               <label for="ntTime">Час на раждане</label>
@@ -1152,7 +1160,7 @@
             <label for="ntCityPreset">Град (бърз избор или въведи ръчно)</label>
             <select id="ntCityPreset" class="input" style="cursor:pointer;">
               <option value="sofia">София, България (42.70°N, 23.32°E)</option>
-              <option value="plovdiv">Пловдив, България (42.14°N, 24.75°E)</option>
+              <option value="plovdiv" selected>Пловдив, България (42.14°N, 24.75°E)</option>
               <option value="varna">Варна, България (43.21°N, 27.91°E)</option>
               <option value="burgas">Бургас, България (42.50°N, 27.47°E)</option>
               <option value="ruse">Русе, България (43.84°N, 25.95°E)</option>
@@ -1165,17 +1173,17 @@
 
           <div class="field">
             <label for="ntCity">Име на града за картата</label>
-            <input type="text" id="ntCity" class="input" value="София, България" />
+            <input type="text" id="ntCity" class="input" value="Пловдив, България" />
           </div>
 
           <div class="grid-2" style="gap:8px; grid-template-columns: 1fr 1fr 0.8fr; align-items: end;">
             <div class="field">
               <label for="ntLat">Ширина (Lat)</label>
-              <input type="number" step="0.0001" id="ntLat" class="input" value="42.6977" />
+              <input type="number" step="0.0001" id="ntLat" class="input" value="42.1354" />
             </div>
             <div class="field">
               <label for="ntLon">Дължина (Lon)</label>
-              <input type="number" step="0.0001" id="ntLon" class="input" value="23.3219" />
+              <input type="number" step="0.0001" id="ntLon" class="input" value="24.7453" />
             </div>
             <div class="field">
               <label for="ntTz">UTC (±ч)</label>
@@ -1359,6 +1367,214 @@
         <div class="natal-page-frame">
           <strong style="color:var(--gold-hi); font-size:12.5px;">Жив преглед (3:4 — готов за книга и печат)</strong>
           <div id="textPagePrev"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: Offline Gift QR Code Card Studio (100% Offline Pure-JS QR Generator) -->
+  <div id="qrModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal-card" style="max-width: 960px;">
+      <div class="modal-header">
+        <h2 class="serif" id="qrModalTitle">📱 QR код и подаръчна картичка за печат</h2>
+        <button type="button" class="btn btn-sm" id="btnCloseQr">✕ Затвори</button>
+      </div>
+      <div class="note">
+        100% офлайн векторен QR генератор (без външни сайтове). Сложи линка към книгата (от GitHub Pages, UMNA или сайта ти), избери дизайн и изтегли готова A6 подаръчна картичка за кутията с подаръка или вътрешната корица! Същата картичка се добавя автоматично и в <strong>📦 Клиентски пакет (.zip)</strong>.
+      </div>
+      <div class="grid-2" style="gap:14px; align-items:start;">
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="field">
+            <label for="qrUrl">Линк към 3D книгата (URL)</label>
+            <input type="url" id="qrUrl" class="input" placeholder="https://linaatura93-droid.github.io/prikazna-kniga/client.html" />
+          </div>
+          <div class="field">
+            <label for="qrTitle">Заглавие на картичката</label>
+            <input type="text" id="qrTitle" class="input" placeholder="Приказката за Искрицата" />
+          </div>
+          <div class="field">
+            <label for="qrSub">Послание под QR кода</label>
+            <input type="text" id="qrSub" class="input" value="Сканирай с телефона, за да отвориш вълшебната 3D приказка ✦" />
+          </div>
+          <div class="grid-2" style="gap:8px;">
+            <div class="field">
+              <label for="qrStyle">Стил на картичката</label>
+              <select id="qrStyle" class="input" style="cursor:pointer;">
+                <option value="parchment">📜 Златен пергамент (идеален за печат)</option>
+                <option value="night">🌙 Звездна нощ (тъмно синьо + злато)</option>
+                <option value="forest">🌿 Горска магия (смарагд + злато)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="qrCenterBadge">Знак в центъра на QR</label>
+              <select id="qrCenterBadge" class="input" style="cursor:pointer;">
+                <option value="star">✦ Златна звездичка (EC High 30%)</option>
+                <option value="sunmoon">☾ Слънце и Луна (EC High 30%)</option>
+                <option value="none">⬜ Изчистен QR код (без емблема)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="qrFooter">Подпис / студио отдолу</label>
+            <input type="text" id="qrFooter" class="input" value="✦ Създадено с обич • Приказно Ателие ✦" />
+          </div>
+          <div class="row" style="flex-wrap:wrap; gap:8px; margin-top:4px;">
+            <button type="button" class="btn btn-gold" id="btnDlQrCardPng">🖼️ Изтегли картичка (300 DPI PNG)</button>
+            <button type="button" class="btn btn-sm" id="btnDlQrCardSvg">🖨️ Картичка SVG (печат)</button>
+            <button type="button" class="btn btn-sm" id="btnDlQrBareSvg">⬛ Само QR код (SVG)</button>
+          </div>
+        </div>
+
+        <div class="natal-page-frame" style="align-items:center;">
+          <strong style="color:var(--gold-hi); font-size:12.5px;">Жив преглед (A6 подаръчна картичка 600×820 — сканирай с телефона за тест!)</strong>
+          <div id="qrCardPrev" style="width:100%; max-width:340px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: 1-Click Occasion Book Templates (Newborn / Baptism / Birthday / Fairy) -->
+  <div id="templatesModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="templatesModalTitle">
+    <div class="modal-card" style="max-width: 860px;">
+      <div class="modal-header">
+        <h2 class="serif" id="templatesModalTitle">🎁 Готови шаблони за поводи (с 1 клик)</h2>
+        <button type="button" class="btn btn-sm" id="btnCloseTemplates">✕ Затвори</button>
+      </div>
+      <div class="note">
+        Избери повод и попълни името — Студиото автоматично ще създаде красиви корици, натална карта (за Новородено / Кръщене), страница Посвещение, начална приказка със златен инициал и празен слот за твоя снимка или живо видео! После можеш да редактираш всяка страница свободно.
+      </div>
+
+      <div class="row" id="tplTabs" style="gap:8px; flex-wrap:wrap; justify-content:space-between;">
+        <div class="row" style="gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-gold" data-tpl="newborn">👶 Новородено / Кръщене</button>
+          <button type="button" class="btn" data-tpl="birthday">🎂 Рожден ден</button>
+          <button type="button" class="btn" data-tpl="fairy">🧚‍♀️ Горска / Приказна история</button>
+        </div>
+        <button type="button" class="btn btn-sm btn-gold" id="btnLoadIskraBook">🌟 Приказката на Искра (14 стр.)</button>
+      </div>
+
+      <!-- Tab 1: Newborn / Baptism -->
+      <div id="tplPaneNewborn" class="card-sub" style="display:flex; flex-direction:column; gap:10px;">
+        <strong class="serif" style="color:var(--gold-hi); font-size:15px;">👶 Книга с Натална карта за Новородено или Кръщене (6 готови страници + корици)</strong>
+        <div class="grid-2" style="gap:8px;">
+          <div class="field">
+            <label for="tplNbName">Име на бебето / детето</label>
+            <input type="text" id="tplNbName" class="input" value="Искрица" placeholder="Напр. Искрица, Дария, Максим..." />
+          </div>
+          <div class="field">
+            <label for="tplNbOccasion">Повод</label>
+            <select id="tplNbOccasion" class="input" style="cursor:pointer;">
+              <option value="birth">🌟 Добре дошло на света (Новородено)</option>
+              <option value="baptism">🕊️ Свето Кръщене (Благословия)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2" style="gap:8px;">
+          <div class="field">
+            <label for="tplNbDate">Дата на раждане</label>
+            <input type="date" id="tplNbDate" class="input" value="2026-03-16" />
+          </div>
+          <div class="field">
+            <label for="tplNbTime">Час на раждане</label>
+            <input type="time" id="tplNbTime" class="input" value="12:00" />
+          </div>
+        </div>
+        <div class="grid-2" style="gap:8px;">
+          <div class="field">
+            <label for="tplNbCity">Град на раждане</label>
+            <select id="tplNbCity" class="input" style="cursor:pointer;">
+              <option value="sofia">София, България</option>
+              <option value="plovdiv" selected>Пловдив, България</option>
+              <option value="varna">Варна, България</option>
+              <option value="burgas">Бургас, България</option>
+              <option value="ruse">Русе, България</option>
+              <option value="stz">Стара Загора, България</option>
+              <option value="pleven">Плевен, България</option>
+              <option value="vt">Велико Търново, България</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tplNbTheme">Визуален стил и фон</label>
+            <select id="tplNbTheme" class="input" style="cursor:pointer;">
+              <option value="parchment|stars">📜 Златен пергамент + ✨ Звезди</option>
+              <option value="night|cosmos">🌙 Звездна нощ + 🪐 Космос</option>
+              <option value="parchment|forest">🌿 Нежен пергамент + 🌿 Вълшебна гора</option>
+              <option value="night|snow">❄️ Зимна приказка + ❄️ Сняг</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="tplNbFrom">От кого е подаръкът (подпис)</label>
+          <input type="text" id="tplNbFrom" class="input" value="С безкрайна обич, Мама и Тати ✦" />
+        </div>
+        <div class="row" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-gold" id="btnBuildTplNewborn">✨ Създай книгата (Натална карта + Приказка)</button>
+        </div>
+      </div>
+
+      <!-- Tab 2: Birthday -->
+      <div id="tplPaneBirthday" class="card-sub hidden" style="display:flex; flex-direction:column; gap:10px;">
+        <strong class="serif" style="color:var(--gold-hi); font-size:15px;">🎂 Празнична книга за Рожден ден (4 готови страници + празнични корици)</strong>
+        <div class="grid-2" style="gap:8px;">
+          <div class="field">
+            <label for="tplBdName">Име на рожденика / рожденичката</label>
+            <input type="text" id="tplBdName" class="input" value="Диди" placeholder="Напр. Диди, София, Алекс..." />
+          </div>
+          <div class="field">
+            <label for="tplBdAge">На колко годинки става</label>
+            <input type="number" id="tplBdAge" class="input" value="5" min="1" max="99" />
+          </div>
+        </div>
+        <div class="grid-2" style="gap:8px;">
+          <div class="field">
+            <label for="tplBdWorld">Приказен свят и фон</label>
+            <select id="tplBdWorld" class="input" style="cursor:pointer;">
+              <option value="forest">🧚‍♀️ Вълшебната гора на феите (🌿 Гора)</option>
+              <option value="underwater">🧜‍♀️ Подводното царство и китът (🌊 Под вода)</option>
+              <option value="stars">✨ Звездното небе и светулките (✨ Звезди)</option>
+              <option value="cosmos">🚀 Космическо приключение (🪐 Космос)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tplBdFrom">От кого е подаръкът</label>
+            <input type="text" id="tplBdFrom" class="input" value="Честит празник от цялото семейство! ✦" />
+          </div>
+        </div>
+        <div class="row" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-gold" id="btnBuildTplBirthday">🎂 Създай празничната книга</button>
+        </div>
+      </div>
+
+      <!-- Tab 3: Fairy / Custom Illustrated & Video Storybook -->
+      <div id="tplPaneFairy" class="card-sub hidden" style="display:flex; flex-direction:column; gap:10px;">
+        <strong class="serif" style="color:var(--gold-hi); font-size:15px;">🧚‍♀️ Стартов шаблон за авторска илюстрирана / видео книга (4 страници)</strong>
+        <div class="grid-2" style="gap:8px;">
+          <div class="field">
+            <label for="tplFrTitle">Заглавие на приказката</label>
+            <input type="text" id="tplFrTitle" class="input" value="Диди, Искра и вълшебният кит" />
+          </div>
+          <div class="field">
+            <label for="tplFrSub">Подзаглавие</label>
+            <input type="text" id="tplFrSub" class="input" value="Приказка с живи илюстрации" />
+          </div>
+        </div>
+        <div class="grid-2" style="gap:8px;">
+          <div class="field">
+            <label for="tplFrWorld">Свят, рамка и фон</label>
+            <select id="tplFrWorld" class="input" style="cursor:pointer;">
+              <option value="forest">🌿 Вълшебна гора (горска рамка)</option>
+              <option value="underwater">🌊 Подводен свят (морска рамка)</option>
+              <option value="stars">✨ Звездно небе (небесна рамка)</option>
+              <option value="snow">❄️ Зимна приказка (златна рамка)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tplFrAuthor">Автор / Посвещение</label>
+            <input type="text" id="tplFrAuthor" class="input" value="Написано и оживено с обич от Лина ✦" />
+          </div>
+        </div>
+        <div class="row" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-gold" id="btnBuildTplFairy">🧚‍♀️ Създай основата на книгата</button>
         </div>
       </div>
     </div>
@@ -2154,48 +2370,65 @@
 
         // Initialize WebGL shader renderer (crisp native GPU pixels, zero stretched photos)
         let gl = null, prog = null, uRes = null, uTime = null, uMode = null;
-        try {
-          glCv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; });
-          gl = glCv.getContext('webgl', { antialias: false, alpha: false, depth: false, preserveDrawingBuffer: false })
-            || glCv.getContext('experimental-webgl');
-          if (gl) {
-            const vsSrc = 'attribute vec2 aPos; void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }';
-            const mkSh = (type, src) => {
-              const sh = gl.createShader(type);
-              gl.shaderSource(sh, src);
-              gl.compileShader(sh);
-              if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-                console.warn('BG shader compile warning:', gl.getShaderInfoLog(sh));
-                return null;
-              }
-              return sh;
-            };
-            const vs = mkSh(gl.VERTEX_SHADER, vsSrc);
-            const fs = mkSh(gl.FRAGMENT_SHADER, BG_FRAG_SHADER);
-            if (vs && fs) {
-              prog = gl.createProgram();
-              gl.attachShader(prog, vs);
-              gl.attachShader(prog, fs);
-              gl.linkProgram(prog);
-              if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-                gl.useProgram(prog);
-                const buf = gl.createBuffer();
-                gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-                gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
-                const loc = gl.getAttribLocation(prog, 'aPos');
-                gl.enableVertexAttribArray(loc);
-                gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-                uRes = gl.getUniformLocation(prog, 'uRes');
-                uTime = gl.getUniformLocation(prog, 'uTime');
-                uMode = gl.getUniformLocation(prog, 'uMode');
+        let forceDraw = true;
+        function initWebGL() {
+          gl = null; prog = null; uRes = null; uTime = null; uMode = null;
+          try {
+            gl = glCv.getContext('webgl', { antialias: false, alpha: false, depth: false, preserveDrawingBuffer: true })
+              || glCv.getContext('experimental-webgl', { antialias: false, alpha: false, depth: false, preserveDrawingBuffer: true });
+            if (gl) {
+              const vsSrc = 'attribute vec2 aPos; void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }';
+              const mkSh = (type, src) => {
+                const sh = gl.createShader(type);
+                gl.shaderSource(sh, src);
+                gl.compileShader(sh);
+                if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+                  console.warn('BG shader compile warning:', gl.getShaderInfoLog(sh));
+                  return null;
+                }
+                return sh;
+              };
+              const vs = mkSh(gl.VERTEX_SHADER, vsSrc);
+              const fs = mkSh(gl.FRAGMENT_SHADER, BG_FRAG_SHADER);
+              if (vs && fs) {
+                prog = gl.createProgram();
+                gl.attachShader(prog, vs);
+                gl.attachShader(prog, fs);
+                gl.linkProgram(prog);
+                if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+                  gl.useProgram(prog);
+                  const buf = gl.createBuffer();
+                  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+                  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+                  const loc = gl.getAttribLocation(prog, 'aPos');
+                  gl.enableVertexAttribArray(loc);
+                  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+                  uRes = gl.getUniformLocation(prog, 'uRes');
+                  uTime = gl.getUniformLocation(prog, 'uTime');
+                  uMode = gl.getUniformLocation(prog, 'uMode');
+                } else {
+                  gl = null;
+                }
               } else {
                 gl = null;
               }
-            } else {
-              gl = null;
             }
-          }
-        } catch (_) { gl = null; }
+          } catch (_) { gl = null; }
+          glCv.style.opacity = gl && prog ? '1' : '0';
+          if (gl) gl.viewport(0, 0, glCv.width, glCv.height);
+          forceDraw = true;
+        }
+        glCv.addEventListener('webglcontextlost', (e) => {
+          e.preventDefault();
+          gl = null;
+          prog = null;
+          glCv.style.opacity = '0';
+          forceDraw = true;
+        });
+        glCv.addEventListener('webglcontextrestored', () => {
+          initWebGL();
+        });
+        initWebGL();
 
         function seed() {
           pts = [];
@@ -2240,6 +2473,7 @@
           winterForestCv = null;
           fairyForestCv = null;
           seed();
+          forceDraw = true;
         }
 
         function spawnShootingStar(rate, maxCount, dtScale) {
@@ -2272,15 +2506,16 @@
 
         function draw(t) {
           if (window.__VIDEO_MODAL_OPEN__) return;
-          if (document.hidden || window.__BOOK_TURNING__ || window.__VIDEO_PLAYING__) {
+          if (!forceDraw && (document.hidden || window.__BOOK_TURNING__ || window.__VIDEO_PLAYING__)) {
             lastBgT = t;
             requestAnimationFrame(draw);
             return;
           }
-          if (lastBgT && (t - lastBgT) < 32) {
+          if (!forceDraw && lastBgT && (t - lastBgT) < 32) {
             requestAnimationFrame(draw);
             return;
           }
+          forceDraw = false;
           const dtScale = lastBgT ? Math.min(2.5, Math.max(0.25, (t - lastBgT) / 16.667)) : 1;
           lastBgT = t;
           const s = t * 0.001;
@@ -2292,14 +2527,31 @@
           }
 
           fx.clearRect(0, 0, w, h);
-          if (!gl) {
+          if (!gl || !prog) {
             const fb = fx.createLinearGradient(0, 0, 0, h);
             if (mode === 'snow') {
               fb.addColorStop(0, '#eef6fc');
               fb.addColorStop(1, '#8ab2d6');
+            } else if (mode === 'underwater') {
+              fb.addColorStop(0, '#136b96');
+              fb.addColorStop(0.55, '#0b4668');
+              fb.addColorStop(1, '#061d34');
+            } else if (mode === 'forest') {
+              fb.addColorStop(0, '#1c4236');
+              fb.addColorStop(0.55, '#122c26');
+              fb.addColorStop(1, '#081715');
+            } else if (mode === 'cosmos') {
+              fb.addColorStop(0, '#2a1656');
+              fb.addColorStop(0.55, '#16113a');
+              fb.addColorStop(1, '#080b1f');
+            } else if (mode === 'milkyway') {
+              fb.addColorStop(0, '#1e2860');
+              fb.addColorStop(0.55, '#131740');
+              fb.addColorStop(1, '#070b1e');
             } else {
-              fb.addColorStop(0, mode === 'underwater' ? '#0b4668' : '#080e24');
-              fb.addColorStop(1, '#040814');
+              fb.addColorStop(0, '#1a2c5c');
+              fb.addColorStop(0.55, '#101a3b');
+              fb.addColorStop(1, '#070d20');
             }
             fx.fillStyle = fb;
             fx.fillRect(0, 0, w, h);
@@ -2436,6 +2688,7 @@
         function setMode(m) {
           mode = m || 'stars';
           seed();
+          forceDraw = true;
         }
         function getMode() { return mode; }
 
@@ -2443,7 +2696,7 @@
         window.addEventListener('resize', resize);
         requestAnimationFrame(draw);
 
-        window.__RESUME_BG_RAF__ = () => { lastBgT = 0; requestAnimationFrame(draw); };
+        window.__RESUME_BG_RAF__ = () => { lastBgT = 0; forceDraw = true; requestAnimationFrame(draw); };
         return { setMode, getMode, getForestArt: () => FOREST_TRUNK_ART };
       })();
 
@@ -2504,7 +2757,7 @@
               title: 'Натална карта на Искра',
               text: 'Натална карта на Искра — небето над Пловдив в мига на нейното раждане. Това е тайният език на твоите звезди — нежното Слънце в Риби, топлата Луна и Асцендентът в Рак, и светлите мостове между планетите, които ще я пазят цял живот.',
               sky: ['#0f172a', '#312e81'],
-              num: 1,
+              num: 3,
               audioMom: 'iskra_media/audio/mom_natal.mp3',
               audioDad: 'iskra_media/audio/dad_natal.mp3'
             },
@@ -2513,7 +2766,7 @@
               title: 'Шепотът на съзвездията',
               text: 'Нежното Слънце в Риби, Луната, Асцендентът и светлите мостове между планетите.',
               sky: ['#1e1b4b', '#4c1d95'],
-              num: 2,
+              num: 4,
               audioMom: '',
               audioDad: ''
             }
@@ -2524,7 +2777,7 @@
               title: 'Крилете на звездния кит',
               text: 'Една тиха пролетна вечер, когато над Пловдив заблестяха първите звезди, до прозореца на малката Искра и кака Диди долетя нежен, сияен лилав звезден кит.\n\nДо муцунката му весело потрепваше малката феичка Цвете със синя камбанка. Тя разпръсна шепа златен прашец и тихо прошепна:\n\n„Хванете се здраво, момичета! Тази нощ звездите ще ви разкажат своята тайна.“\n\nИ китът се издигна бавно, високо над белите облаци, докато синята Земя заблестя под тях като тиха перла.',
               sky: ['#142454', '#2c1e5e'],
-              num: 3,
+              num: 5,
               video: 'iskra_media/01_izlitane.mp4',
               audioMom: 'iskra_media/audio/mom_ch1.mp3',
               audioDad: 'iskra_media/audio/dad_ch1.mp3'
@@ -2534,7 +2787,7 @@
               title: 'Дарът на Слънцето и Луната',
               text: 'Сред река от искрящи звездички ги посрещнаха двамата най-мъдри пазители на небето — топлото златно Слънце и нежната сребърна Луна.\n\nСлънцето ги погали с най-мекия си лъч и се усмихна на Искра:\n\n„Подарявам ти сърце, което свети с доброта и стопля всеки, когото срещне, малка Искра.“\n\nА Луната наклони лице към двете сестрички и добави тихо:\n\n„А от мен приемете дар на мечтателки — винаги да пазите светлината в душите си.“',
               sky: ['#0f3059', '#2b1e66'],
-              num: 5,
+              num: 7,
               video: 'iskra_media/02_slance_luna.mp4',
               audioMom: 'iskra_media/audio/mom_ch2.mp3',
               audioDad: 'iskra_media/audio/dad_ch2.mp3'
@@ -2544,7 +2797,7 @@
               title: 'Шепотът на планетите',
               text: 'Нататък пътят ги поведе плавно през Млечния път, където планетите танцуваха като златни и сини фенери. Усмихнатата Луна протегна ръчичка да ги поздрави, а феичката Цвете се засмя звънко и затанцува над шарения Юпитер.\n\nСатурн завъртя блестящите си пръстени. Марс им намигна със смела червена искра, а далечните сини планети запяха своята тиха приспивна мелодия.\n\n„Погледни, Диди!“ — прошепна Искра и посочи нагоре. — „Всяка звезда си има своя приказка.“',
               sky: ['#1e1b4b', '#581c87'],
-              num: 7,
+              num: 9,
               video: 'iskra_media/03_planeti_mlechen_pat.mp4',
               audioMom: 'iskra_media/audio/mom_ch3.mp3',
               audioDad: 'iskra_media/audio/dad_ch3.mp3'
@@ -2554,7 +2807,7 @@
               title: 'Най-топлата звезда е у дома',
               text: 'Но колкото и чуден да беше безкрайният Космос, една топла светлинка долу на Земята светеше по-ярко от всяко звездно небе.\n\nВ топлия златен здрач звездният кит се спусна плавно към уютната дървена тераса на тяхната къщичка, огряна от светещия фенер.\n\nТам, прегърнати и сияещи от радост, ги чакаха мама и тати. Феичката Цвете кацна тихо на парапета, а Диди и Искра им замахаха с пълни от щастие сърца.',
               sky: ['#1e293b', '#4338ca'],
-              num: 9,
+              num: 11,
               video: 'iskra_media/04_zavrashtane_doma.mp4',
               audioMom: 'iskra_media/audio/mom_ch4.mp3',
               audioDad: 'iskra_media/audio/dad_ch4.mp3'
@@ -2564,7 +2817,7 @@
               title: 'Под завивката от звезди',
               text: 'Скоро в тихата стая настъпи най-сладкият покой. Диди и Искра заспаха гушнати под синьото одеяло, извезано със златни звезди, а на крачетата им кротко задряма и малката феичка Цвете.\n\nДо тях мама и тати ги гледаха с безкрайна обич, докато лунният сърп пазеше сънищата им.\n\nВсяка съдба започва с една малка, сияйна мечта, а любовта я води цял живот. Лека нощ, мили Искра и Диди.',
               sky: ['#312468', '#d97706'],
-              num: 11,
+              num: 13,
               video: 'iskra_media/05_sladak_san.mp4',
               audioMom: 'iskra_media/audio/mom_ch5.mp3',
               audioDad: 'iskra_media/audio/dad_ch5.mp3'
@@ -2600,7 +2853,7 @@
               title: 'Iskra’s Birth Sky',
               text: 'Iskra’s Natal Chart — the sky above Plovdiv at the moment of her birth: Sun in Pisces, Moon, Ascendant, and the bright bridges between the planets.',
               sky: ['#0f172a', '#312e81'],
-              num: 1,
+              num: 3,
               audioMom: 'iskra_media/audio/mom_natal.mp3',
               audioDad: 'iskra_media/audio/dad_natal.mp3'
             },
@@ -2609,7 +2862,7 @@
               title: 'Whisper of the Constellations',
               text: 'The secret language of your stars: gentle Sun in Pisces, Moon, Ascendant, and the luminous bridges between the planets.',
               sky: ['#1e1b4b', '#4c1d95'],
-              num: 2,
+              num: 4,
               audioMom: '',
               audioDad: ''
             }
@@ -2620,7 +2873,7 @@
               title: 'Wings of the Starry Whale',
               text: 'One quiet spring evening, as the first stars sparkled above Plovdiv, a gentle, glowing purple star whale drifted up to the window of little Iskra and big sister Didi.\n\nBy its snout fluttered tiny fairy Tsvete with her bluebell cap. She scattered a handful of golden stardust and whispered softly:\n\n“Hold on tight, girls! Tonight the constellations will tell you their secret.”\n\nAnd the whale rose slowly, high above the white clouds, while blue Earth shimmered beneath them like a quiet pearl.',
               sky: ['#142454', '#2c1e5e'],
-              num: 3,
+              num: 5,
               video: 'iskra_media/01_izlitane.mp4',
               audioMom: 'iskra_media/audio/mom_ch1.mp3',
               audioDad: 'iskra_media/audio/dad_ch1.mp3'
@@ -2630,7 +2883,7 @@
               title: 'Gift of the Sun and the Moon',
               text: 'Amid a river of sparkling stars, the two wisest guardians of the sky greeted them — the warm golden Sun and the gentle silver Moon.\n\nThe Sun caressed them with its softest ray and smiled at Iskra:\n\n“I gift you a heart that shines with kindness and warms everyone it meets, little Iskra.”\n\nAnd the Moon leaned toward the two sisters and added softly:\n\n“And from me, accept the gift of dreamers — to always keep the light inside your souls.”',
               sky: ['#0f3059', '#2b1e66'],
-              num: 5,
+              num: 7,
               video: 'iskra_media/02_slance_luna.mp4',
               audioMom: 'iskra_media/audio/mom_ch2.mp3',
               audioDad: 'iskra_media/audio/dad_ch2.mp3'
@@ -2640,7 +2893,7 @@
               title: 'Whisper of the Planets',
               text: 'Onward the path led them smoothly through the Milky Way, where the planets danced like golden and blue lanterns. The smiling Moon reached out a little hand to wave, while fairy Tsvete laughed merrily and danced above colorful Jupiter.\n\nSaturn spun its gleaming rings. Mars winked with a brave red spark, and the distant blue planets sang their quiet lullaby.\n\n“Look, sister Didi!” whispered Iskra, pointing upward. “Every star has its own story.”',
               sky: ['#1e1b4b', '#581c87'],
-              num: 7,
+              num: 9,
               video: 'iskra_media/03_planeti_mlechen_pat.mp4',
               audioMom: 'iskra_media/audio/mom_ch3.mp3',
               audioDad: 'iskra_media/audio/dad_ch3.mp3'
@@ -2650,7 +2903,7 @@
               title: 'The Warmest Star Is at Home',
               text: 'Yet no matter how wondrous the endless cosmos was, one warm little light down on Earth shone brighter than every constellation.\n\nIn the soft golden twilight, the star whale glided gently down toward the cozy wooden terrace of their little home, lit by its glowing lantern.\n\nThere, embracing and beaming with joy, Mom and Dad were waiting. Fairy Tsvete perched softly on the railing, and Didi and Iskra waved with hearts full of happiness.',
               sky: ['#1e293b', '#4338ca'],
-              num: 9,
+              num: 11,
               video: 'iskra_media/04_zavrashtane_doma.mp4',
               audioMom: 'iskra_media/audio/mom_ch4.mp3',
               audioDad: 'iskra_media/audio/dad_ch4.mp3'
@@ -2660,7 +2913,7 @@
               title: 'Beneath a Blanket of Constellations',
               text: 'Soon the sweetest peace settled over the quiet room. Didi and Iskra fell asleep cuddled under the blue blanket embroidered with golden constellations, while little fairy Tsvete drifted off gently at their feet.\n\nBeside them, Mom and Dad watched with endless love as the crescent Moon guarded their dreams.\n\nEvery destiny begins with a tiny, radiant dream, and love guides it through life. Good night, sweet Iskra and Didi.',
               sky: ['#312468', '#d97706'],
-              num: 11,
+              num: 13,
               video: 'iskra_media/05_sladak_san.mp4',
               audioMom: 'iskra_media/audio/mom_ch5.mp3',
               audioDad: 'iskra_media/audio/dad_ch5.mp3'
@@ -2891,6 +3144,14 @@
                   }
                   const pg = v._posterCanvas.getContext('2d');
                   pg.drawImage(v, 0, 0, pwC, phC);
+                  // Precompute tiny soft ambient edge backdrop once per video (eliminates dark side bars at ~0ms cost)
+                  if (!v._ambientCanvas) v._ambientCanvas = document.createElement('canvas');
+                  v._ambientCanvas.width = 48;
+                  v._ambientCanvas.height = 64;
+                  const ag = v._ambientCanvas.getContext('2d');
+                  ag.imageSmoothingEnabled = true;
+                  ag.imageSmoothingQuality = 'high';
+                  ag.drawImage(v, 0, 0, 48, 64);
                 } catch (_) {}
               }
             };
@@ -3040,9 +3301,15 @@
           return 0;
         }
 
-        function drawVideoContain(src, sw, sh, x, y, w, h) {
-          ctx.fillStyle = '#0f1730';
-          ctx.fillRect(x, y, w, h);
+        function drawVideoContain(src, sw, sh, x, y, w, h, ambientCv) {
+          if (ambientCv) {
+            ctx.drawImage(ambientCv, x, y, w, h);
+            ctx.fillStyle = 'rgba(10, 16, 36, 0.34)';
+            ctx.fillRect(x, y, w, h);
+          } else {
+            ctx.fillStyle = '#0f1730';
+            ctx.fillRect(x, y, w, h);
+          }
           const sAsp = sw / Math.max(1, sh);
           const rAsp = w / Math.max(1, h);
           let dw = w, dh = h, dx = x, dy = y;
@@ -3064,17 +3331,17 @@
           if (!img) return;
           if (img instanceof HTMLVideoElement) {
             if ((turnState.active || hoverPeek.amount > 0.01 || img.readyState < 2) && img._posterCanvas) {
-              drawVideoContain(img._posterCanvas, img._posterCanvas.width, img._posterCanvas.height, x, y, w, h);
+              drawVideoContain(img._posterCanvas, img._posterCanvas.width, img._posterCanvas.height, x, y, w, h, img._ambientCanvas);
               return;
             }
             if (img.readyState >= 2 && img.videoWidth > 0 && img.videoHeight > 0) {
-              drawVideoContain(img, img.videoWidth, img.videoHeight, x, y, w, h);
+              drawVideoContain(img, img.videoWidth, img.videoHeight, x, y, w, h, img._ambientCanvas);
               if (img._posterCanvas && Number.isFinite(img.duration) && img.duration > 1.2) {
                 const rem = img.duration - img.currentTime;
                 if (rem >= 0 && rem < 0.45) {
                   ctx.save();
                   ctx.globalAlpha = Math.max(0, Math.min(1, 1 - rem / 0.45));
-                  drawVideoContain(img._posterCanvas, img._posterCanvas.width, img._posterCanvas.height, x, y, w, h);
+                  drawVideoContain(img._posterCanvas, img._posterCanvas.width, img._posterCanvas.height, x, y, w, h, img._ambientCanvas);
                   ctx.restore();
                 }
               }
@@ -3635,6 +3902,8 @@
             else if (l >= 0) lbl.textContent = t(`Страница ${l + 1}`, `Page ${l + 1}`);
             else lbl.textContent = t(`Разтвор ${currentSheet}`, `Spread ${currentSheet}`);
           }
+          if ($('btnPrev')) $('btnPrev').disabled = currentSheet <= 0;
+          if ($('btnNext')) $('btnNext').disabled = currentSheet >= total;
           AudioEditor.updateCaptionForCurrentSpread();
           if (progressReady) {
             try {
@@ -5520,6 +5789,37 @@
           if (strip) strip.style.display = 'none';
         }
 
+        let warmEqCtx = null;
+        const warmEqSeen = new WeakSet();
+        const applyWarmBedtimeTone = (au) => {
+          try {
+            au.volume = 0.84;
+            if (warmEqSeen.has(au)) return;
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            if (!warmEqCtx) warmEqCtx = new Ctx();
+            if (warmEqCtx.state === 'suspended') warmEqCtx.resume();
+            const src = warmEqCtx.createMediaElementSource(au);
+            const low = warmEqCtx.createBiquadFilter();
+            low.type = 'lowshelf';
+            low.frequency.value = 210;
+            low.gain.value = 3.5;
+            const high = warmEqCtx.createBiquadFilter();
+            high.type = 'highshelf';
+            high.frequency.value = 3200;
+            high.gain.value = -6.5;
+            const lp = warmEqCtx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 6200;
+            lp.Q.value = 0.55;
+            src.connect(low);
+            low.connect(high);
+            high.connect(lp);
+            lp.connect(warmEqCtx.destination);
+            warmEqSeen.add(au);
+          } catch (_) {}
+        };
+
         function playSpreadAudio() {
           stopAudio();
           updateCaptionForCurrentSpread();
@@ -5565,8 +5865,12 @@
                         const playGen = (k) => {
                           if (!narratorOn || pausedForFlip || sid !== playSession || k >= generated.length) return;
                           const au = new Audio(generated[k]);
+                          applyWarmBedtimeTone(au);
                           currentAudio = au;
-                          au.onended = () => { if (k + 1 < generated.length) resumeTimer = setTimeout(() => playGen(k + 1), 120); };
+                          au.onended = () => {
+                            if (k + 1 < generated.length) resumeTimer = setTimeout(() => playGen(k + 1), 160);
+                            else if (typeof LullabyPlayer !== 'undefined' && LullabyPlayer.setDucked) LullabyPlayer.setDucked(false);
+                          };
                           au.play().catch(() => {});
                         };
                         playGen(0);
@@ -5592,10 +5896,13 @@
           const playNext = (k) => {
             if (!narratorOn || pausedForFlip || sid !== playSession || k >= m.audios.length) return;
             const au = new Audio(m.audios[k]);
+            applyWarmBedtimeTone(au);
             currentAudio = au;
             au.onended = () => {
               if (k + 1 < m.audios.length) {
-                resumeTimer = setTimeout(() => playNext(k + 1), 120);
+                resumeTimer = setTimeout(() => playNext(k + 1), 160);
+              } else if (typeof LullabyPlayer !== 'undefined' && LullabyPlayer.setDucked) {
+                LullabyPlayer.setDucked(false);
               }
             };
             au.play().catch(() => {});
@@ -6457,7 +6764,7 @@
 
           docClone.querySelectorAll('link[rel="manifest"], link[rel="apple-touch-icon"]').forEach((n) => n.remove());
 
-          ['#studioPopover', '#btnToggleStudioMenu', '#cutoutModal', '#editorModal', '#natalModal', '#textPageModal'].forEach((sel) => {
+          ['#studioPopover', '#btnToggleStudioMenu', '#cutoutModal', '#editorModal', '#natalModal', '#textPageModal', '#qrModal', '#templatesModal'].forEach((sel) => {
             const el = docClone.querySelector(sel);
             if (el) el.remove();
           });
@@ -6721,6 +7028,14 @@
             const sAsp = sw / sh, rAsp = W / H;
             let dw = W, dh = H, dx = 0, dy = 0;
             if (Math.abs(sAsp - rAsp) > 0.02) {
+              // Soft ambient edge bleed so 300 DPI print pages have no stark dark side bars
+              const amb = document.createElement('canvas');
+              amb.width = 48; amb.height = 64;
+              const ag = amb.getContext('2d');
+              ag.drawImage(el, 0, 0, 48, 64);
+              g.drawImage(amb, 0, 0, W, H);
+              g.fillStyle = 'rgba(10, 16, 36, 0.34)';
+              g.fillRect(0, 0, W, H);
               if (sAsp > rAsp) { dh = W / sAsp; dy = (H - dh) * 0.5; }
               else { dw = H * sAsp; dx = (W - dw) * 0.5; }
             }
@@ -6728,14 +7043,39 @@
           };
           if (isVideoSrc(src)) {
             await new Promise((res) => {
+              let settled = false;
+              let seekTimer = null;
+              let hardTimer = null;
               const v = document.createElement('video');
               v.muted = true; v.playsInline = true; v.preload = 'auto';
-              const done = () => { drawFit(v, v.videoWidth, v.videoHeight); res(); };
-              v.addEventListener('seeked', done, { once: true });
-              v.addEventListener('loadeddata', () => { try { v.currentTime = 0.25; } catch (_) { done(); } }, { once: true });
-              v.addEventListener('error', res, { once: true });
+              const finish = (drawNow) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(seekTimer);
+                clearTimeout(hardTimer);
+                if (drawNow && v.videoWidth > 0 && v.videoHeight > 0) {
+                  try { drawFit(v, v.videoWidth, v.videoHeight); } catch (_) {}
+                }
+                v.src = '';
+                res();
+              };
+              v.addEventListener('seeked', () => finish(true), { once: true });
+              v.addEventListener('loadeddata', () => {
+                try {
+                  if (v.duration && v.duration > 0.4) {
+                    v.currentTime = 0.25;
+                    seekTimer = setTimeout(() => finish(true), 2200);
+                  } else {
+                    finish(true);
+                  }
+                } catch (_) {
+                  finish(true);
+                }
+              }, { once: true });
+              v.addEventListener('error', () => finish(false), { once: true });
               v.src = src;
-              setTimeout(res, 4000);
+              v.load();
+              hardTimer = setTimeout(() => finish(v.readyState >= 2), 12000);
             });
           } else if (src) {
             await new Promise((res) => {
@@ -6811,15 +7151,15 @@
           const cleanName = (bookData.title || (isEn ? 'fairy_book' : 'prikazna_kniga'))
             .replace(/[^a-zа-я0-9_-]+/gi, '_').replace(/^_+|_+$/g, '') || 'book';
           const printDir = isEn ? `${cleanName}_Print_300DPI` : `${cleanName}_Печат_300DPI`;
-          const natalSvgs = (typeof NatalChartStudio !== 'undefined' && NatalChartStudio.getExportSvgs)
-            ? NatalChartStudio.getExportSvgs() : { svg1: '', svg2: '' };
+          const natalSvgs = (typeof NatalStudio !== 'undefined' && NatalStudio.getExportSvgs)
+            ? NatalStudio.getExportSvgs() : { svg1: '', svg2: '' };
           showToast(t('🖨️ Подготвям страниците за печат (300 DPI, 2400×3200)...', '🖨️ Rendering 300 DPI print pages (2400×3200)...'), 8000);
           const files = await buildPrintFiles300Dpi(printDir, natalSvgs);
           triggerDownloadBlob(buildZipBlob(files), `${printDir}.zip`);
           showToast(t('✓ Файловете за печат (300 DPI .zip) са изтеглени!', '✓ 300 DPI print package (.zip) downloaded!'));
         }
 
-        // --- Professional Client Package (.zip): Book + Instructions + Media + Print 300 DPI (Tier 2 & VIP) ---
+        // --- Professional Client Package (.zip): Book + Instructions + QR Card + Media + Print 300 DPI (Tier 2 & VIP) ---
         async function exportClientPackageZip() {
           window.__UNSAVED_BOOK_EDITS__ = false;
           const isEn = currentLang === 'en';
@@ -6829,13 +7169,17 @@
             .replace(/^_+|_+$/g, '') || (isEn ? 'fairy_book' : 'prikazna_kniga');
           const folder = cleanName;
           const bookHtml = buildClientHtmlString(pkgTier);
-          const natalSvgs = (pkgTier !== 'basic' && typeof NatalChartStudio !== 'undefined' && NatalChartStudio.getExportSvgs)
-            ? NatalChartStudio.getExportSvgs()
+          const natalSvgs = (pkgTier !== 'basic' && typeof NatalStudio !== 'undefined' && NatalStudio.getExportSvgs)
+            ? NatalStudio.getExportSvgs()
             : { svg1: '', svg2: '', childName: '' };
+          const qrCardSvg = (typeof QrGiftStudio !== 'undefined' && QrGiftStudio.getGiftCardSvg)
+            ? QrGiftStudio.getGiftCardSvg()
+            : '';
           const guideHtml = buildClientGuideHtml(bookData.title || t('Приказна 3D Книга', 'Fairy 3D Book'), natalSvgs.childName, currentLang, pkgTier);
 
           const bookFile = isEn ? '01_Book_3D.html' : '01_Книга_3D.html';
           const guideFile = isEn ? '02_Reading_Instructions.html' : '02_Инструкции_за_четене.html';
+          const qrFile = isEn ? '03_Gift_QR_Card.svg' : '03_QR_Картичка_за_печат.svg';
           const natalDir = isEn ? 'Natal_Chart' : 'Натална_карта';
           const natal1 = isEn ? '01_Natal_Chart_Wheel.svg' : '01_Натална_карта_Колело.svg';
           const natal2 = isEn ? '02_Natal_Chart_Message.svg' : '02_Натална_карта_Послание.svg';
@@ -6844,6 +7188,9 @@
             { name: `${folder}/${bookFile}`, data: bookHtml },
             { name: `${folder}/${guideFile}`, data: guideHtml }
           ];
+          if (qrCardSvg) {
+            files.push({ name: `${folder}/${qrFile}`, data: qrCardSvg });
+          }
           if (pkgTier !== 'basic' && natalSvgs.svg1) {
             files.push({ name: `${folder}/${natalDir}/${natal1}`, data: natalSvgs.svg1 });
           }
@@ -7202,13 +7549,13 @@
           const houses = computeHouses(asc, dms(11, 16, 0), 'placidus');
           return {
             meta: {
-              name: 'Искрица',
-              date: '2023-03-02',
-              time: '14:20',
+              name: 'Искра',
+              date: '2026-03-16',
+              time: '',
               tzOffset: 2,
-              city: 'София, България',
-              lat: 42.6977,
-              lon: 23.3219,
+              city: 'Пловдив, България',
+              lat: 42.1354,
+              lon: 24.7453,
               houseSystem: 'placidus',
               engineName: 'Шаблон (Natal_elements.svg)'
             },
@@ -7927,11 +8274,11 @@
           try {
             const input = {
               name: ($('ntName').value || 'Детето').trim(),
-              date: $('ntDate').value || '2023-03-02',
+              date: $('ntDate').value || '2026-03-16',
               time: $('ntTime').value || '14:20',
-              city: ($('ntCity').value || 'София, България').trim(),
-              lat: parseFloat($('ntLat').value) || 42.6977,
-              lon: parseFloat($('ntLon').value) || 23.3219,
+              city: ($('ntCity').value || 'Пловдив, България').trim(),
+              lat: parseFloat($('ntLat').value) || 42.1354,
+              lon: parseFloat($('ntLon').value) || 24.7453,
               tzOffset: parseFloat($('ntTz').value) || 2,
               houseSystem: $('ntHouses').value || 'placidus'
             };
@@ -7952,10 +8299,10 @@
           $('ntLat').value = currentChart.meta.lat;
           $('ntLon').value = currentChart.meta.lon;
           $('ntTz').value = currentChart.meta.tzOffset;
-          $('ntCityPreset').value = 'sofia';
+          $('ntCityPreset').value = 'plovdiv';
           syncEditFieldsFromChart();
           renderPreviews();
-          showToast('✨ Зареден е примерният шаблон (Искрица — 11° Риби)!');
+          showToast('✨ Зареден е примерният шаблон (Искра — Пловдив, 16.03.2026)!');
         }
 
         if ($('natalModal')) {
@@ -8642,6 +8989,1064 @@
       hydrateIskraPages();
 
       // =========================================================================
+      // OFFLINE GIFT QR CODE CARD STUDIO (100% Pure-JS ISO/IEC 18004 QR)
+      // =========================================================================
+      const QrGiftStudio = (() => {
+        const QR_URL_STORE = 'prikazno_qr_url_v1';
+        const DEFAULT_QR_URL = 'https://linaatura93-droid.github.io/prikazna-kniga/client.html';
+        const escXml = (s) => String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+
+        const GF_EXP = new Uint8Array(512);
+        const GF_LOG = new Uint8Array(256);
+        (() => {
+          let x = 1;
+          for (let i = 0; i < 255; i++) {
+            GF_EXP[i] = x;
+            GF_LOG[x] = i;
+            x <<= 1;
+            if (x & 0x100) x ^= 0x11d;
+          }
+          for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+        })();
+
+        function gfMul(a, b) {
+          return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]];
+        }
+
+        function rsGeneratorPoly(ecLen) {
+          let poly = [1];
+          for (let i = 0; i < ecLen; i++) {
+            const next = new Array(poly.length + 1).fill(0);
+            const factor = GF_EXP[i];
+            for (let j = 0; j < poly.length; j++) {
+              next[j] ^= poly[j];
+              next[j + 1] ^= gfMul(poly[j], factor);
+            }
+            poly = next;
+          }
+          return poly;
+        }
+
+        function rsEncode(data, ecLen) {
+          const gen = rsGeneratorPoly(ecLen);
+          const msg = new Uint8Array(data.length + ecLen);
+          msg.set(data);
+          for (let i = 0; i < data.length; i++) {
+            const coef = msg[i];
+            if (coef !== 0) {
+              for (let j = 1; j < gen.length; j++) {
+                msg[i + j] ^= gfMul(gen[j], coef);
+              }
+            }
+          }
+          return msg.slice(data.length);
+        }
+
+        const RS_BLOCKS = {
+          M: {
+            1:  [[1, 16, 10]],
+            2:  [[1, 28, 16]],
+            3:  [[1, 44, 26]],
+            4:  [[2, 32, 18]],
+            5:  [[2, 43, 24]],
+            6:  [[4, 27, 16]],
+            7:  [[4, 31, 18]],
+            8:  [[2, 38, 22], [2, 39, 22]],
+            9:  [[3, 36, 22], [2, 37, 22]],
+            10: [[4, 43, 26], [1, 44, 26]]
+          },
+          H: {
+            1:  [[1, 9, 17]],
+            2:  [[1, 16, 28]],
+            3:  [[2, 13, 22]],
+            4:  [[4, 9, 16]],
+            5:  [[2, 11, 22], [2, 12, 22]],
+            6:  [[4, 15, 28]],
+            7:  [[4, 13, 26], [1, 14, 26]],
+            8:  [[4, 14, 26], [2, 15, 26]],
+            9:  [[4, 12, 24], [4, 13, 24]],
+            10: [[6, 15, 28], [2, 16, 28]]
+          }
+        };
+
+        const ALIGN_POS = {
+          1: [], 2: [6, 18], 3: [6, 22], 4: [6, 26], 5: [6, 30],
+          6: [6, 34], 7: [6, 22, 38], 8: [6, 24, 42], 9: [6, 26, 46], 10: [6, 28, 50]
+        };
+
+        function bchFormat(ecLevel, mask) {
+          const ecBits = ecLevel === 'H' ? 2 : 0;
+          const data = (ecBits << 3) | mask;
+          let rem = data << 10;
+          for (let i = 4; i >= 0; i--) {
+            if ((rem >> (i + 10)) & 1) rem ^= (0x537 << i);
+          }
+          return ((data << 10) | rem) ^ 0x5412;
+        }
+
+        function bchVersion(ver) {
+          let rem = ver << 12;
+          for (let i = 5; i >= 0; i--) {
+            if ((rem >> (i + 12)) & 1) rem ^= (0x1f25 << i);
+          }
+          return (ver << 12) | rem;
+        }
+
+        function encodeQrMatrix(text, preferredEc = 'M') {
+          const utf8 = new TextEncoder().encode(String(text || DEFAULT_QR_URL));
+          let ecLevel = preferredEc === 'H' ? 'H' : 'M';
+          let ver = 0;
+
+          const pickVersion = (ec) => {
+            for (let v = 1; v <= 10; v++) {
+              const totalDataCw = RS_BLOCKS[ec][v].reduce((s, g) => s + g[0] * g[1], 0);
+              const countBits = v >= 10 ? 16 : 8;
+              const maxBytes = Math.floor((totalDataCw * 8 - 4 - countBits) / 8);
+              if (utf8.length <= maxBytes) return v;
+            }
+            return 0;
+          };
+
+          ver = pickVersion(ecLevel);
+          if (!ver && ecLevel === 'H') {
+            ecLevel = 'M';
+            ver = pickVersion('M');
+          }
+          if (!ver) {
+            ver = 10;
+            ecLevel = 'M';
+          }
+
+          const groups = RS_BLOCKS[ecLevel][ver];
+          const totalDataCw = groups.reduce((s, g) => s + g[0] * g[1], 0);
+          const countBits = ver >= 10 ? 16 : 8;
+          const maxBytes = Math.floor((totalDataCw * 8 - 4 - countBits) / 8);
+          const payload = utf8.length > maxBytes ? utf8.slice(0, maxBytes) : utf8;
+
+          const bits = [];
+          const pushBits = (val, len) => {
+            for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+          };
+          pushBits(0b0100, 4);
+          pushBits(payload.length, countBits);
+          for (let i = 0; i < payload.length; i++) pushBits(payload[i], 8);
+          const capBits = totalDataCw * 8;
+          const termLen = Math.min(4, capBits - bits.length);
+          for (let i = 0; i < termLen; i++) bits.push(0);
+          while (bits.length % 8 !== 0) bits.push(0);
+          const padBytes = [0xec, 0x11];
+          let padIdx = 0;
+          while (bits.length < capBits) {
+            pushBits(padBytes[padIdx & 1], 8);
+            padIdx++;
+          }
+
+          const dataCw = new Uint8Array(totalDataCw);
+          for (let i = 0; i < totalDataCw; i++) {
+            let b = 0;
+            for (let j = 0; j < 8; j++) b = (b << 1) | bits[i * 8 + j];
+            dataCw[i] = b;
+          }
+
+          const dataBlocks = [];
+          const ecBlocks = [];
+          let pos = 0;
+          let maxDataLen = 0;
+          let maxEcLen = 0;
+          for (const [cnt, dLen, eLen] of groups) {
+            for (let b = 0; b < cnt; b++) {
+              const slice = dataCw.slice(pos, pos + dLen);
+              pos += dLen;
+              dataBlocks.push(slice);
+              ecBlocks.push(rsEncode(slice, eLen));
+              if (dLen > maxDataLen) maxDataLen = dLen;
+              if (eLen > maxEcLen) maxEcLen = eLen;
+            }
+          }
+
+          const codewords = [];
+          for (let i = 0; i < maxDataLen; i++) {
+            for (const blk of dataBlocks) {
+              if (i < blk.length) codewords.push(blk[i]);
+            }
+          }
+          for (let i = 0; i < maxEcLen; i++) {
+            for (const blk of ecBlocks) {
+              if (i < blk.length) codewords.push(blk[i]);
+            }
+          }
+
+          const size = ver * 4 + 17;
+          const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+          const base = Array.from({ length: size }, () => new Uint8Array(size));
+
+          const setFunc = (r, c, dark) => {
+            if (r < 0 || c < 0 || r >= size || c >= size) return;
+            isFunc[r][c] = 1;
+            base[r][c] = dark ? 1 : 0;
+          };
+
+          const drawFinder = (r0, c0) => {
+            for (let dr = -1; dr <= 7; dr++) {
+              for (let dc = -1; dc <= 7; dc++) {
+                const r = r0 + dr;
+                const c = c0 + dc;
+                if (r < 0 || c < 0 || r >= size || c >= size) continue;
+                const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+                const isBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+                const isCenter = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+                setFunc(r, c, inOuter && (isBorder || isCenter));
+              }
+            }
+          };
+
+          drawFinder(0, 0);
+          drawFinder(0, size - 7);
+          drawFinder(size - 7, 0);
+
+          const centers = ALIGN_POS[ver];
+          for (let i = 0; i < centers.length; i++) {
+            for (let j = 0; j < centers.length; j++) {
+              const cr = centers[i];
+              const cc = centers[j];
+              if (isFunc[cr][cc]) continue;
+              for (let dr = -2; dr <= 2; dr++) {
+                for (let dc = -2; dc <= 2; dc++) {
+                  const dist = Math.max(Math.abs(dr), Math.abs(dc));
+                  setFunc(cr + dr, cc + dc, dist !== 1);
+                }
+              }
+            }
+          }
+
+          for (let i = 8; i < size - 8; i++) {
+            if (!isFunc[6][i]) setFunc(6, i, (i & 1) === 0);
+            if (!isFunc[i][6]) setFunc(i, 6, (i & 1) === 0);
+          }
+
+          setFunc(size - 8, 8, 1);
+          for (let i = 0; i <= 8; i++) {
+            if (i !== 6) {
+              isFunc[8][i] = 1;
+              isFunc[i][8] = 1;
+            }
+          }
+          for (let i = size - 8; i < size; i++) {
+            isFunc[8][i] = 1;
+            isFunc[i][8] = 1;
+          }
+
+          if (ver >= 7) {
+            const vBits = bchVersion(ver);
+            for (let i = 0; i < 18; i++) {
+              const bit = (vBits >> i) & 1;
+              const a = Math.floor(i / 3);
+              const b = size - 11 + (i % 3);
+              setFunc(a, b, bit);
+              setFunc(b, a, bit);
+            }
+          }
+
+          const streamBits = [];
+          for (const cw of codewords) {
+            for (let i = 7; i >= 0; i--) streamBits.push((cw >> i) & 1);
+          }
+          let bitIdx = 0;
+          let dirUp = true;
+          for (let col = size - 1; col >= 1; col -= 2) {
+            if (col === 6) col = 5;
+            for (let step = 0; step < size; step++) {
+              const r = dirUp ? (size - 1 - step) : step;
+              for (let dx = 0; dx < 2; dx++) {
+                const c = col - dx;
+                if (!isFunc[r][c]) {
+                  base[r][c] = bitIdx < streamBits.length ? streamBits[bitIdx++] : 0;
+                }
+              }
+            }
+            dirUp = !dirUp;
+          }
+
+          const maskCond = (m, r, c) => {
+            switch (m) {
+              case 0: return ((r + c) % 2) === 0;
+              case 1: return (r % 2) === 0;
+              case 2: return (c % 3) === 0;
+              case 3: return ((r + c) % 3) === 0;
+              case 4: return ((Math.floor(r / 2) + Math.floor(c / 3)) % 2) === 0;
+              case 5: return (((r * c) % 2) + ((r * c) % 3)) === 0;
+              case 6: return ((((r * c) % 2) + ((r * c) % 3)) % 2) === 0;
+              case 7: return ((((r + c) % 2) + ((r * c) % 3)) % 2) === 0;
+            }
+            return false;
+          };
+
+          const applyFormat = (mat, fmt) => {
+            for (let i = 0; i <= 5; i++) mat[8][i] = (fmt >> (14 - i)) & 1;
+            mat[8][7] = (fmt >> 8) & 1;
+            mat[8][8] = (fmt >> 7) & 1;
+            mat[7][8] = (fmt >> 6) & 1;
+            for (let i = 0; i <= 5; i++) mat[5 - i][8] = (fmt >> (5 - i)) & 1;
+            for (let i = 0; i < 8; i++) mat[8][size - 1 - i] = (fmt >> i) & 1;
+            for (let i = 0; i < 7; i++) mat[size - 1 - i][8] = (fmt >> (14 - i)) & 1;
+            mat[size - 8][8] = 1;
+          };
+
+          const scorePenalty = (mat) => {
+            let score = 0;
+            let darkCount = 0;
+            for (let r = 0; r < size; r++) {
+              let runR = 1, runC = 1;
+              for (let c = 0; c < size; c++) {
+                if (mat[r][c]) darkCount++;
+                if (c > 0) {
+                  if (mat[r][c] === mat[r][c - 1]) runR++;
+                  else { if (runR >= 5) score += 3 + (runR - 5); runR = 1; }
+                  if (mat[c][r] === mat[c - 1][r]) runC++;
+                  else { if (runC >= 5) score += 3 + (runC - 5); runC = 1; }
+                }
+              }
+              if (runR >= 5) score += 3 + (runR - 5);
+              if (runC >= 5) score += 3 + (runC - 5);
+            }
+            for (let r = 0; r < size - 1; r++) {
+              for (let c = 0; c < size - 1; c++) {
+                const v = mat[r][c];
+                if (v === mat[r][c + 1] && v === mat[r + 1][c] && v === mat[r + 1][c + 1]) score += 3;
+              }
+            }
+            const pct = (darkCount * 100) / (size * size);
+            score += Math.floor(Math.abs(pct - 50) / 5) * 10;
+            return score;
+          };
+
+          let bestMat = null;
+          let bestScore = Infinity;
+          for (let m = 0; m < 8; m++) {
+            const mat = Array.from({ length: size }, (_, r) => {
+              const row = new Uint8Array(size);
+              for (let c = 0; c < size; c++) {
+                row[c] = isFunc[r][c] ? base[r][c] : (base[r][c] ^ (maskCond(m, r, c) ? 1 : 0));
+              }
+              return row;
+            });
+            applyFormat(mat, bchFormat(ecLevel, m));
+            const s = scorePenalty(mat);
+            if (s < bestScore) {
+              bestScore = s;
+              bestMat = mat;
+            }
+          }
+
+          return { size, version: ver, ecLevel, matrix: bestMat };
+        }
+
+        function wrapSvgLines(str, maxChars) {
+          const words = String(str || '').trim().split(/\s+/).filter(Boolean);
+          const lines = [];
+          let cur = '';
+          for (const w of words) {
+            if (!cur) cur = w;
+            else if ((cur + ' ' + w).length <= maxChars) cur += ' ' + w;
+            else { lines.push(cur); cur = w; }
+          }
+          if (cur) lines.push(cur);
+          return lines;
+        }
+
+        function buildQrRects(qr, x0, y0, boxSize, fgColor, clearCenterRatio = 0) {
+          const quiet = 4;
+          const total = qr.size + quiet * 2;
+          const cell = boxSize / total;
+          const mid = (qr.size - 1) / 2;
+          const clearRad = clearCenterRatio > 0 ? (qr.size * clearCenterRatio) / 2 : 0;
+          const parts = [];
+          for (let r = 0; r < qr.size; r++) {
+            for (let c = 0; c < qr.size; c++) {
+              if (!qr.matrix[r][c]) continue;
+              if (clearRad > 0 && Math.abs(r - mid) <= clearRad && Math.abs(c - mid) <= clearRad) continue;
+              const rx = (x0 + (c + quiet) * cell).toFixed(2);
+              const ry = (y0 + (r + quiet) * cell).toFixed(2);
+              const rw = (cell + 0.08).toFixed(2);
+              parts.push(`<rect x="${rx}" y="${ry}" width="${rw}" height="${rw}" fill="${fgColor}"/>`);
+            }
+          }
+          return parts.join('');
+        }
+
+        function getFormState() {
+          let defaultUrl = DEFAULT_QR_URL;
+          try {
+            const saved = localStorage.getItem(QR_URL_STORE);
+            if (saved) defaultUrl = saved;
+            else if (window.location && /^https?:\/\//i.test(window.location.href) && !/127\.0\.0\.1|localhost/i.test(window.location.hostname)) {
+              defaultUrl = window.location.href.split('#')[0];
+            }
+          } catch (_) {}
+          const url = ($('qrUrl') && $('qrUrl').value.trim()) || defaultUrl;
+          const title = ($('qrTitle') && $('qrTitle').value.trim()) || (bookData && bookData.title) || t('Приказна 3D Книга', 'Fairy 3D Book');
+          const sub = ($('qrSub') && $('qrSub').value.trim()) || t('Сканирай с телефона, за да отвориш вълшебната 3D приказка ✦', 'Scan with your phone to open the magical 3D storybook ✦');
+          const footer = ($('qrFooter') && $('qrFooter').value.trim()) || t('✦ Създадено с обич • Приказно Ателие ✦', '✦ Made with love • Fairy Studio ✦');
+          const style = ($('qrStyle') && $('qrStyle').value) || 'parchment';
+          const badge = ($('qrCenterBadge') && $('qrCenterBadge').value) || 'star';
+          return { url, title, sub, footer, style, badge };
+        }
+
+        function buildBareQrSvg(state) {
+          const s = state || getFormState();
+          const useBadge = s.badge && s.badge !== 'none';
+          const qr = encodeQrMatrix(s.url, useBadge ? 'H' : 'M');
+          const rects = buildQrRects(qr, 0, 0, 420, '#141928', useBadge ? 0.19 : 0);
+          let badgeSvg = '';
+          if (useBadge) {
+            const glyph = s.badge === 'sunmoon' ? '☾' : '✦';
+            badgeSvg = `
+              <circle cx="210" cy="210" r="34" fill="#ffffff" stroke="#c89a45" stroke-width="3.2"/>
+              <text x="210" y="222" text-anchor="middle" font-size="34" fill="#b8842c" font-family="Georgia, serif">${glyph}</text>`;
+          }
+          return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" width="420" height="420">
+  <rect width="420" height="420" rx="18" fill="#ffffff"/>
+  ${rects}
+  ${badgeSvg}
+</svg>`;
+        }
+
+        function buildGiftCardSvg(state) {
+          const s = state || getFormState();
+          const useBadge = s.badge && s.badge !== 'none';
+          const qr = encodeQrMatrix(s.url, useBadge ? 'H' : 'M');
+
+          const palettes = {
+            parchment: {
+              bg1: '#fbf5e6', bg2: '#f0e2c3', border: '#c59743', accent: '#9e6f20',
+              title: '#2d2010', text: '#574229', qrPlate: '#ffffff', qrFg: '#1b140b', subtle: 'rgba(197,151,67,0.22)'
+            },
+            night: {
+              bg1: '#15224b', bg2: '#090f24', border: '#e8c47c', accent: '#f5d996',
+              title: '#faebb8', text: '#d2dcf5', qrPlate: '#ffffff', qrFg: '#101833', subtle: 'rgba(232,196,124,0.28)'
+            },
+            forest: {
+              bg1: '#133124', bg2: '#081811', border: '#dfc07c', accent: '#f0d797',
+              title: '#f7e6b8', text: '#cfe5d8', qrPlate: '#ffffff', qrFg: '#10241a', subtle: 'rgba(223,192,124,0.28)'
+            }
+          };
+          const pal = palettes[s.style] || palettes.parchment;
+          const qrX = 115, qrY = 232, qrSize = 370;
+          const rects = buildQrRects(qr, qrX, qrY, qrSize, pal.qrFg, useBadge ? 0.19 : 0);
+          const titleLines = wrapSvgLines(s.title, 24).slice(0, 2);
+          const subLines = wrapSvgLines(s.sub, 38).slice(0, 3);
+          const shortUrl = s.url.replace(/^https?:\/\//i, '').replace(/\/$/, '').slice(0, 46);
+
+          let badgeSvg = '';
+          if (useBadge) {
+            const cx = qrX + qrSize / 2;
+            const cy = qrY + qrSize / 2;
+            const glyph = s.badge === 'sunmoon' ? '☾' : '✦';
+            badgeSvg = `
+              <circle cx="${cx}" cy="${cy}" r="31" fill="#ffffff" stroke="${pal.border}" stroke-width="3"/>
+              <circle cx="${cx}" cy="${cy}" r="24" fill="none" stroke="${pal.border}" stroke-width="1" opacity="0.65"/>
+              <text x="${cx}" y="${cy + 11}" text-anchor="middle" font-size="31" fill="${pal.accent}" font-family="Georgia, serif">${glyph}</text>`;
+          }
+
+          return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 820" width="600" height="820" style="width:100%;height:auto;display:block;border-radius:14px;">
+  <defs>
+    <radialGradient id="qrCardBg" cx="50%" cy="22%" r="82%">
+      <stop offset="0%" stop-color="${pal.bg1}"/>
+      <stop offset="100%" stop-color="${pal.bg2}"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="820" rx="22" fill="url(#qrCardBg)"/>
+  <rect x="18" y="18" width="564" height="784" rx="16" fill="none" stroke="${pal.border}" stroke-width="2.4"/>
+  <rect x="28" y="28" width="544" height="764" rx="12" fill="none" stroke="${pal.border}" stroke-width="0.9" opacity="0.65"/>
+  <text x="44" y="54" font-size="16" fill="${pal.border}" font-family="Georgia, serif">✦</text>
+  <text x="556" y="54" text-anchor="end" font-size="16" fill="${pal.border}" font-family="Georgia, serif">✦</text>
+  <text x="44" y="778" font-size="16" fill="${pal.border}" font-family="Georgia, serif">✦</text>
+  <text x="556" y="778" text-anchor="end" font-size="16" fill="${pal.border}" font-family="Georgia, serif">✦</text>
+  <text x="300" y="74" text-anchor="middle" font-size="13" letter-spacing="4" fill="${pal.accent}" font-family="Georgia, serif">✦  ПОДАРЪК ЗА ТЕБ  ✦</text>
+  <line x1="150" y1="88" x2="450" y2="88" stroke="${pal.border}" stroke-width="1" opacity="0.6"/>
+  ${titleLines.map((ln, idx) => `<text x="300" y="${(titleLines.length === 1 ? 148 : 134 + idx * 38)}" text-anchor="middle" font-size="30" font-weight="700" fill="${pal.title}" font-family="'Playfair Display', Georgia, serif">${escXml(ln)}</text>`).join('\n  ')}
+  <text x="300" y="205" text-anchor="middle" font-size="14" font-style="italic" fill="${pal.text}" opacity="0.88" font-family="Georgia, serif">Интерактивна 3D приказка с глас и магия</text>
+  <rect x="${qrX - 12}" y="${qrY - 12}" width="${qrSize + 24}" height="${qrSize + 24}" rx="20" fill="${pal.qrPlate}" stroke="${pal.border}" stroke-width="2.4"/>
+  ${rects}
+  ${badgeSvg}
+  ${subLines.map((ln, idx) => `<text x="300" y="${648 + idx * 24}" text-anchor="middle" font-size="17" font-family="Georgia, serif" fill="${pal.title}">${escXml(ln)}</text>`).join('\n  ')}
+  <rect x="92" y="716" width="416" height="28" rx="14" fill="${pal.subtle}"/>
+  <text x="300" y="735" text-anchor="middle" font-size="12.5" font-family="monospace, sans-serif" fill="${pal.accent}">${escXml(shortUrl)}</text>
+  <text x="300" y="776" text-anchor="middle" font-size="13" letter-spacing="1.2" fill="${pal.text}" opacity="0.85" font-family="Georgia, serif">${escXml(s.footer)}</text>
+</svg>`;
+        }
+
+        function downloadBlob(content, filename, mime) {
+          const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1400);
+        }
+
+        function renderPreview() {
+          const state = getFormState();
+          try { if ($('qrUrl') && $('qrUrl').value.trim()) localStorage.setItem(QR_URL_STORE, $('qrUrl').value.trim()); } catch (_) {}
+          const svg = buildGiftCardSvg(state);
+          if ($('qrCardPrev')) $('qrCardPrev').innerHTML = svg;
+          return svg;
+        }
+
+        function openModal() {
+          if ($('qrUrl') && !$('qrUrl').value.trim()) {
+            let saved = '';
+            try { saved = localStorage.getItem(QR_URL_STORE) || ''; } catch (_) {}
+            $('qrUrl').value = saved || DEFAULT_QR_URL;
+          }
+          if ($('qrTitle')) {
+            $('qrTitle').value = (bookData && bookData.title) || t('Приказна 3D Книга', 'Fairy 3D Book');
+          }
+          renderPreview();
+          if ($('qrModal')) $('qrModal').classList.add('open');
+        }
+
+        ['qrUrl', 'qrTitle', 'qrSub', 'qrFooter'].forEach((id) => {
+          if ($(id)) $(id).addEventListener('input', renderPreview);
+        });
+        ['qrStyle', 'qrCenterBadge'].forEach((id) => {
+          if ($(id)) $(id).addEventListener('change', renderPreview);
+        });
+
+        if ($('btnDlQrCardSvg')) $('btnDlQrCardSvg').addEventListener('click', () => {
+          const state = getFormState();
+          const slug = state.title.toLowerCase().replace(/[^a-zа-я0-9]+/gi, '_').slice(0, 32) || 'kniga';
+          downloadBlob(buildGiftCardSvg(state), `${slug}_QR_kartichka.svg`, 'image/svg+xml;charset=utf-8');
+          showToast(t('🖨️ Изтеглена е векторна QR подаръчна картичка (.svg)!', '🖨️ Vector Gift QR Card (.svg) downloaded!'));
+        });
+
+        if ($('btnDlQrBareSvg')) $('btnDlQrBareSvg').addEventListener('click', () => {
+          const state = getFormState();
+          const slug = state.title.toLowerCase().replace(/[^a-zа-я0-9]+/gi, '_').slice(0, 32) || 'kniga';
+          downloadBlob(buildBareQrSvg(state), `${slug}_QR_code.svg`, 'image/svg+xml;charset=utf-8');
+          showToast(t('⬛ Изтеглен е чистият векторен QR код (.svg)!', '⬛ Pure vector QR code (.svg) downloaded!'));
+        });
+
+        if ($('btnDlQrCardPng')) $('btnDlQrCardPng').addEventListener('click', async () => {
+          const state = getFormState();
+          const slug = state.title.toLowerCase().replace(/[^a-zа-я0-9]+/gi, '_').slice(0, 32) || 'kniga';
+          showToast(t('🖼️ Подготвям 300 DPI PNG картичка (1800×2460)...', '🖼️ Rendering 300 DPI PNG card (1800×2460)...'));
+          try {
+            const dataUrl = await NatalRenderer.rasterizeSvg(buildGiftCardSvg(state), 1800, 2460, 'image/png', 1.0);
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = `${slug}_QR_kartichka_300dpi.png`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast(t('✓ Изтеглена е подаръчната QR картичка в 300 DPI PNG!', '✓ 300 DPI PNG Gift QR Card downloaded!'));
+          } catch (err) {
+            showToast(`⚠️ ${err.message || err}`);
+          }
+        });
+
+        if ($('btnOpenQr')) $('btnOpenQr').addEventListener('click', openModal);
+        if ($('btnCloseQr')) $('btnCloseQr').addEventListener('click', () => {
+          $('qrModal').classList.remove('open');
+        });
+
+        return { encodeQrMatrix, buildGiftCardSvg, buildBareQrSvg, getGiftCardSvg: () => buildGiftCardSvg(getFormState()), renderPreview, openModal };
+      })();
+
+      // =========================================================================
+      // 1-CLICK OCCASION BOOK TEMPLATES (Newborn / Baptism / Birthday / Fairy)
+      // =========================================================================
+      const OccasionTemplatesStudio = (() => {
+        const escXml = (s) => String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+
+        const CITIES = {
+          sofia:   { city: 'София, България',         lat: 42.6977, lon: 23.3219, tz: 2 },
+          plovdiv: { city: 'Пловдив, България',       lat: 42.1354, lon: 24.7453, tz: 2 },
+          varna:   { city: 'Варна, България',         lat: 43.2141, lon: 27.9147, tz: 2 },
+          burgas:  { city: 'Бургас, България',        lat: 42.5048, lon: 27.4626, tz: 2 },
+          ruse:    { city: 'Русе, България',          lat: 43.8356, lon: 25.9657, tz: 2 },
+          stz:     { city: 'Стара Загора, България',  lat: 42.4258, lon: 25.6345, tz: 2 },
+          pleven:  { city: 'Плевен, България',        lat: 43.4170, lon: 24.6067, tz: 2 },
+          vt:      { city: 'Велико Търново, България',lat: 43.0757, lon: 25.6172, tz: 2 }
+        };
+
+        function wrapCoverLines(text, maxChars) {
+          const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+          const lines = [];
+          let cur = '';
+          for (const w of words) {
+            if (!cur) cur = w;
+            else if ((cur + ' ' + w).length <= maxChars) cur += ' ' + w;
+            else { lines.push(cur); cur = w; }
+          }
+          if (cur) lines.push(cur);
+          return lines;
+        }
+
+        function buildCoverSvg({ title, subtitle, kicker, badgeGlyph, palette = 'night', footer = '✦ ИНТЕРАКТИВНА 3D КНИГА ✦' }) {
+          const styles = {
+            night:      { c1: '#23326b', c2: '#0d1533', gold: '#f0cf85', ink: '#fff4d4', sub: '#c9d7f7' },
+            forest:     { c1: '#1d4b34', c2: '#091f15', gold: '#e8c97d', ink: '#faf0d2', sub: '#c6e5d2' },
+            underwater: { c1: '#144c6b', c2: '#071d33', gold: '#ebd08c', ink: '#f8f2dd', sub: '#bae6f7' },
+            cosmos:     { c1: '#311d5c', c2: '#0d0924', gold: '#f3d48c', ink: '#fff3d6', sub: '#d8caf7' },
+            parchment:  { c1: '#6f4224', c2: '#331c0e', gold: '#f5d488', ink: '#fff4d8', sub: '#f0d8b2' }
+          };
+          const p = styles[palette] || styles.night;
+          const lines = wrapCoverLines(title, 18).slice(0, 3);
+          const titleY0 = lines.length === 1 ? 350 : (lines.length === 2 ? 320 : 292);
+          return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200">
+  <defs>
+    <radialGradient id="covBg" cx="50%" cy="34%" r="76%">
+      <stop offset="0%" stop-color="${p.c1}"/>
+      <stop offset="100%" stop-color="${p.c2}"/>
+    </radialGradient>
+    <radialGradient id="covGlow" cx="50%" cy="56%" r="36%">
+      <stop offset="0%" stop-color="${p.gold}" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="${p.gold}" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="900" height="1200" fill="url(#covBg)"/>
+  <rect width="900" height="1200" fill="url(#covGlow)"/>
+  <rect x="44" y="44" width="812" height="1112" rx="18" fill="none" stroke="${p.gold}" stroke-width="4.5"/>
+  <rect x="64" y="64" width="772" height="1072" rx="12" fill="none" stroke="${p.gold}" stroke-width="1.4" opacity="0.72"/>
+  <text x="90" y="106" font-size="26" fill="${p.gold}" font-family="Georgia, serif">✦</text>
+  <text x="810" y="106" text-anchor="end" font-size="26" fill="${p.gold}" font-family="Georgia, serif">✦</text>
+  <text x="90" y="1116" font-size="26" fill="${p.gold}" font-family="Georgia, serif">✦</text>
+  <text x="810" y="1116" text-anchor="end" font-size="26" fill="${p.gold}" font-family="Georgia, serif">✦</text>
+  <text x="450" y="176" text-anchor="middle" font-size="22" letter-spacing="6" fill="${p.gold}" font-family="Georgia, serif">${escXml(kicker)}</text>
+  <line x1="230" y1="205" x2="670" y2="205" stroke="${p.gold}" stroke-width="1.5" opacity="0.6"/>
+  ${lines.map((ln, i) => `<text x="450" y="${titleY0 + i * 74}" text-anchor="middle" font-size="60" font-weight="700" fill="${p.ink}" font-family="'Playfair Display', Georgia, serif">${escXml(ln)}</text>`).join('\n  ')}
+  <text x="450" y="${titleY0 + lines.length * 74 + 14}" text-anchor="middle" font-size="28" font-style="italic" fill="${p.sub}" font-family="Georgia, serif">${escXml(subtitle)}</text>
+  <circle cx="450" cy="740" r="142" fill="none" stroke="${p.gold}" stroke-width="2.5" opacity="0.78"/>
+  <circle cx="450" cy="740" r="120" fill="none" stroke="${p.gold}" stroke-width="1.2" stroke-dasharray="6 8" opacity="0.6"/>
+  <text x="450" y="772" text-anchor="middle" font-size="112" fill="${p.gold}" font-family="Georgia, serif">${escXml(badgeGlyph || '✦')}</text>
+  <line x1="210" y1="1018" x2="690" y2="1018" stroke="${p.gold}" stroke-width="1.2" opacity="0.5"/>
+  <text x="450" y="1068" text-anchor="middle" font-size="21" letter-spacing="4" fill="${p.gold}" font-family="Georgia, serif">${escXml(footer)}</text>
+</svg>`;
+        }
+
+        function buildMediaSlotSvg({ title, hint, theme = 'parchment' }) {
+          const isNight = theme === 'night';
+          const bg1 = isNight ? '#162247' : '#faf2e1';
+          const bg2 = isNight ? '#0a1026' : '#eee0c1';
+          const border = isNight ? '#e8c47c' : '#c0903b';
+          const ink = isNight ? '#faebb8' : '#352512';
+          const sub = isNight ? '#cad6f2' : '#6b5232';
+          return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200">
+  <defs>
+    <radialGradient id="slotBg" cx="50%" cy="40%" r="75%">
+      <stop offset="0%" stop-color="${bg1}"/>
+      <stop offset="100%" stop-color="${bg2}"/>
+    </radialGradient>
+  </defs>
+  <rect width="900" height="1200" fill="url(#slotBg)"/>
+  <rect x="46" y="46" width="808" height="1108" rx="18" fill="none" stroke="${border}" stroke-width="3"/>
+  <rect x="88" y="128" width="724" height="750" rx="22" fill="none" stroke="${border}" stroke-width="2.5" stroke-dasharray="14 10" opacity="0.72"/>
+  <text x="450" y="470" text-anchor="middle" font-size="88" fill="${border}" font-family="Georgia, serif">🖼️ 🎬</text>
+  <text x="450" y="560" text-anchor="middle" font-size="36" font-weight="700" fill="${ink}" font-family="'Playfair Display', Georgia, serif">${escXml(title)}</text>
+  <text x="450" y="616" text-anchor="middle" font-size="24" fill="${sub}" font-family="Georgia, serif">${escXml(hint)}</text>
+  <text x="450" y="968" text-anchor="middle" font-size="21" font-style="italic" fill="${sub}" opacity="0.9" font-family="Georgia, serif">Отвори „✨ Студио → 🎨 Направи своя книга“</text>
+  <text x="450" y="1006" text-anchor="middle" font-size="21" font-style="italic" fill="${sub}" opacity="0.9" font-family="Georgia, serif">и натисни „🖼️/🎬 Смени“ на тази страница!</text>
+</svg>`;
+        }
+
+        function switchBackground(mode) {
+          if (!mode) return;
+          BgEngine.setMode(mode);
+          const btns = $('bgButtons') && $('bgButtons').querySelectorAll('[data-bg]');
+          if (btns) {
+            btns.forEach((b) => {
+              const active = b.dataset.bg === mode;
+              b.classList.toggle('btn-active', active);
+              if (active && $('bgPickerLabel')) {
+                $('bgPickerLabel').textContent = `${t('Фон', 'Bg')}: ${b.textContent.trim()}`;
+              }
+            });
+          }
+        }
+
+        async function applyBuiltBook({ title, frontSvg, backSvg, frontText, backText, pageSvgs, pageTexts, bgMode, targetSpread = 0 }) {
+          const frontImg = await NatalRenderer.rasterizeSvg(frontSvg, 1200, 1600, 'image/jpeg', 0.94);
+          const backImg = await NatalRenderer.rasterizeSvg(backSvg, 1200, 1600, 'image/jpeg', 0.94);
+          const pages = [];
+          for (const svg of pageSvgs) {
+            pages.push(await NatalRenderer.rasterizeSvg(svg, 1200, 1600, 'image/jpeg', 0.94));
+          }
+          bookData = {
+            title,
+            frontCover: frontImg,
+            backCover: backImg,
+            frontText,
+            backText,
+            frontAudio: '',
+            backAudio: '',
+            frontAudioDad: '',
+            backAudioDad: '',
+            pages,
+            pageTexts,
+            pageAudios: pages.map(() => ''),
+            pageAudiosDad: pages.map(() => '')
+          };
+          if ($('headerTitle')) $('headerTitle').textContent = title;
+          if (bgMode) switchBackground(bgMode);
+          AudioEditor.renderEditor();
+          BookPhysics.rebuildSheets();
+          BookPhysics.goToSpread(targetSpread);
+          if ($('templatesModal')) $('templatesModal').classList.remove('open');
+        }
+
+        if ($('tplTabs')) {
+          $('tplTabs').querySelectorAll('[data-tpl]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const key = btn.dataset.tpl;
+              $('tplTabs').querySelectorAll('[data-tpl]').forEach((b) => b.classList.toggle('btn-gold', b === btn));
+              $('tplPaneNewborn').classList.toggle('hidden', key !== 'newborn');
+              $('tplPaneBirthday').classList.toggle('hidden', key !== 'birthday');
+              $('tplPaneFairy').classList.toggle('hidden', key !== 'fairy');
+            });
+          });
+        }
+
+        if ($('btnBuildTplNewborn')) {
+          $('btnBuildTplNewborn').addEventListener('click', async () => {
+            const name = ($('tplNbName').value || 'Искрица').trim();
+            const occ = $('tplNbOccasion').value || 'birth';
+            const date = $('tplNbDate').value || '2026-03-16';
+            const time = $('tplNbTime').value || '12:00';
+            const cityKey = $('tplNbCity').value || 'plovdiv';
+            const cityObj = CITIES[cityKey] || CITIES.plovdiv;
+            const [theme, bgMode] = ($('tplNbTheme').value || 'parchment|stars').split('|');
+            const fromSign = ($('tplNbFrom').value || 'С безкрайна обич, Мама и Тати ✦').trim();
+            const frame = bgMode === 'forest' ? 'forest' : (bgMode === 'snow' ? 'frost' : 'celestial');
+
+            showToast('✨ Изчислявам Наталната карта и изграждам страниците...');
+            try {
+              $('ntName').value = name;
+              $('ntDate').value = date;
+              $('ntTime').value = time;
+              $('ntCityPreset').value = cityKey;
+              $('ntCity').value = cityObj.city;
+              $('ntLat').value = cityObj.lat;
+              $('ntLon').value = cityObj.lon;
+              $('ntTz').value = cityObj.tz;
+              $('ntTheme').value = theme;
+              $('ntDedication').value = occ === 'baptism'
+                ? `Свето Кръщене на ${name} — благословено под звездите`
+                : `Добре дошло на света, мило ${name}!`;
+              await NatalStudio.calculateFromForm();
+              const natalSvgs = NatalStudio.getExportSvgs();
+
+              const isBaptism = occ === 'baptism';
+              const bookTitle = isBaptism ? `Светото Кръщене на ${name}` : `Звездната приказка на ${name}`;
+              const frontSvg = buildCoverSvg({
+                title: bookTitle,
+                subtitle: isBaptism ? 'Благословена приказка с Натална карта' : 'Небето и приказката в мига на раждането',
+                kicker: isBaptism ? '✦ СВЕТО КРЪЩЕНЕ ✦' : '✦ ДОБРЕ ДОШЛО НА СВЕТА ✦',
+                badgeGlyph: isBaptism ? '🕊️' : '☾',
+                palette: bgMode === 'forest' ? 'forest' : (theme === 'night' ? 'cosmos' : 'night')
+              });
+              const backSvg = buildCoverSvg({
+                title: `С обич за ${name}`,
+                subtitle: fromSign,
+                kicker: '✦ ЗАВИНАГИ В СЪРЦАТА НИ ✦',
+                badgeGlyph: '✦',
+                palette: bgMode === 'forest' ? 'forest' : (theme === 'night' ? 'cosmos' : 'night'),
+                footer: '✦ ПРИКАЗНО АТЕЛИЕ ✦'
+              });
+
+              const dedSvg = TextPageStudio.buildTextPageSvg({
+                template: 'dedication',
+                theme,
+                frame,
+                ornament: bgMode === 'forest' ? 'leaf' : 'star',
+                title: isBaptism ? `Благословия за ${name}` : `Добре дошло, мило ${name}`,
+                body: isBaptism
+                  ? `В светлия ден на твоето Свето Кръщене ти пожелаваме ангел-хранител да бди над всяка твоя стъпка, сърцето ти винаги да свети с доброта, а пътят ти да е озарен от обич и чудеса.\n\nТази вълшебна книга пази звездното небе в мига на твоето раждане.`
+                  : `В деня, в който се появи на света, звездите на небето се усмихнаха и ти прошепнаха най-нежната песен.\n\nНека светлината в очите ти никога не угасва, а всяко твое утро да започва с чудо и прегръдка.`,
+                sign: fromSign
+              });
+
+              const storySvg = TextPageStudio.buildTextPageSvg({
+                template: 'story',
+                theme,
+                frame,
+                ornament: bgMode === 'forest' ? 'butterfly' : 'moon',
+                title: 'Глава първа: Първата звездичка',
+                body: `Когато малкото ${name} пристигна на Земята, една златна светулка долетя тихо до люлката и остави вълшебен дар — сърце, пълно с любопитство, смелост и топлина.\n\n— Където и да отидеш, мило дете — прошепна нощният вятър, — звездите винаги ще помнят твоето име и ще осветяват твоите мечти.`,
+                sign: ''
+              });
+
+              const mediaSlotSvg = buildMediaSlotSvg({
+                title: `Място за снимка или видео на ${name}`,
+                hint: 'Сложи първата снимка на бебето или живо MP4 видео',
+                theme
+              });
+
+              const endingSvg = TextPageStudio.buildTextPageSvg({
+                template: 'ending',
+                theme,
+                frame,
+                ornament: 'star',
+                title: `✦ Пожелание за ${name} ✦`,
+                body: `Расти здраво, усмихнато и щастливо дете! Нека домът ни винаги да е пълен с твоя звънък смях, а тази приказка да ти напомня колко силно си обичано.\n\nЛека нощ и сладки звездни сънища!`,
+                sign: fromSign
+              });
+
+              await applyBuiltBook({
+                title: bookTitle,
+                frontSvg,
+                backSvg,
+                frontText: `${bookTitle} — специален подарък за ${name}.`,
+                backText: `С безкрайна обич за ${name}. ${fromSign}`,
+                pageSvgs: [natalSvgs.svg1, natalSvgs.svg2, dedSvg, storySvg, mediaSlotSvg, endingSvg],
+                pageTexts: [
+                  `Натална карта на ${name} — небето в мига на раждането.`,
+                  `Тайният език на звездите на ${name}: Слънце, Луна, Асцендент и звездни мостове.`,
+                  `Посвещение за ${name}. ${fromSign}`,
+                  `Глава първа: Когато малкото ${name} пристигна на Земята, една златна светулка долетя до люлката.`,
+                  `Снимка или вълшебно видео на ${name}.`,
+                  `Расти здраво, усмихнато и щастливо, мило ${name}!`
+                ],
+                bgMode,
+                targetSpread: 1
+              });
+              showToast(`✨ Книгата за ${name} е готова (Натална карта + 4 приказни страници)!`);
+            } catch (err) {
+              showToast(`⚠️ Грешка при шаблона: ${err.message || err}`);
+            }
+          });
+        }
+
+        if ($('btnBuildTplBirthday')) {
+          $('btnBuildTplBirthday').addEventListener('click', async () => {
+            const name = ($('tplBdName').value || 'Диди').trim();
+            const age = Math.max(1, parseInt($('tplBdAge').value, 10) || 5);
+            const world = $('tplBdWorld').value || 'forest';
+            const fromSign = ($('tplBdFrom').value || 'Честит празник от цялото семейство! ✦').trim();
+
+            const worldMap = {
+              forest:     { frame: 'forest',    orn: 'butterfly', glyph: '🧚‍♀️', palette: 'forest',     theme: 'parchment', worldBg: 'Вълшебната гора на светулките' },
+              underwater: { frame: 'ocean',     orn: 'wave',      glyph: '🧜‍♀️', palette: 'underwater', theme: 'parchment', worldBg: 'Подводното царство и вълшебния кит' },
+              stars:      { frame: 'celestial', orn: 'star',      glyph: '✨',   palette: 'night',      theme: 'night',     worldBg: 'Звездното небе на мечтите' },
+              cosmos:     { frame: 'celestial', orn: 'moon',      glyph: '🪐',   palette: 'cosmos',     theme: 'night',     worldBg: 'Космическата галактика на чудесата' }
+            };
+            const w = worldMap[world] || worldMap.forest;
+            const bookTitle = `Честит ${age}-и рожден ден, ${name}!`;
+
+            showToast('🎂 Създавам празничната книга за Рожден ден...');
+            try {
+              const frontSvg = buildCoverSvg({
+                title: bookTitle,
+                subtitle: `Приключение във ${w.worldBg}`,
+                kicker: `✦ ПРАЗНИЧНА ПРИКАЗКА • ${age} ГОДИНКИ ✦`,
+                badgeGlyph: w.glyph,
+                palette: w.palette
+              });
+              const backSvg = buildCoverSvg({
+                title: `Честит празник, ${name}!`,
+                subtitle: fromSign,
+                kicker: '✦ ПОЖЕЛАЙ СИ ЖЕЛАНИЕ ✦',
+                badgeGlyph: '🎂',
+                palette: w.palette,
+                footer: '✦ ПРИКАЗНО АТЕЛИЕ ✦'
+              });
+
+              const dedSvg = TextPageStudio.buildTextPageSvg({
+                template: 'dedication',
+                theme: w.theme,
+                frame: w.frame,
+                ornament: w.orn,
+                title: `Честит ${age}-и рожден ден, ${name}!`,
+                body: `Днес е твоят най-вълшебен ден! Пожелаваме ти ${age} пъти повече усмивки, смели мечти, верни приятели и безброй приказни приключения.\n\nЗатвори очи, пожелай си желание и отвори страниците на своята лична приказка!`,
+                sign: fromSign
+              });
+
+              const storySvg = TextPageStudio.buildTextPageSvg({
+                template: 'story',
+                theme: w.theme,
+                frame: w.frame,
+                ornament: w.orn,
+                title: 'Празничното приключение',
+                body: `В утрото на своя ${age}-и рожден ден ${name} откри златна покана, оставена до прозореца. Тя водеше право към ${w.worldBg}, където всички горски феи, звездички и приятели вече подготвяха най-голямата изненада.\n\n— Добре дошло на празника, ${name}! — извикаха те в хор. — Днес ти си героят на нашата приказка!`,
+                sign: ''
+              });
+
+              const mediaSlotSvg = buildMediaSlotSvg({
+                title: `Празнична илюстрация или видео за ${name}`,
+                hint: 'Сложи любима снимка или живо видео на рожденика',
+                theme: w.theme
+              });
+
+              const endingSvg = TextPageStudio.buildTextPageSvg({
+                template: 'ending',
+                theme: w.theme,
+                frame: w.frame,
+                ornament: 'star',
+                title: '✦ Свещичката на мечтите ✦',
+                body: `Когато ${name} духна всичките ${age} свещички, стотици златни искрици полетяха нагоре към небето, за да сбъднат най-съкровеното желание.\n\nНека цялата нова годинка бъде вълшебна!`,
+                sign: fromSign
+              });
+
+              await applyBuiltBook({
+                title: bookTitle,
+                frontSvg,
+                backSvg,
+                frontText: `${bookTitle} Специална празнична 3D приказка.`,
+                backText: `Честит ${age}-и рожден ден, ${name}! ${fromSign}`,
+                pageSvgs: [dedSvg, storySvg, mediaSlotSvg, endingSvg],
+                pageTexts: [
+                  `Честит ${age}-и рожден ден, ${name}! ${fromSign}`,
+                  `В утрото на своя ${age}-и рожден ден ${name} откри златна покана към ${w.worldBg}.`,
+                  `Празнична снимка или живо видео на ${name}.`,
+                  `Когато ${name} духна всичките ${age} свещички, златни искрици полетяха да сбъднат желанието!`
+                ],
+                bgMode: world,
+                targetSpread: 1
+              });
+              showToast(`🎂 Празничната книга за ${name} (${age} г.) е готова!`);
+            } catch (err) {
+              showToast(`⚠️ Грешка при шаблона: ${err.message || err}`);
+            }
+          });
+        }
+
+        if ($('btnBuildTplFairy')) {
+          $('btnBuildTplFairy').addEventListener('click', async () => {
+            const title = ($('tplFrTitle').value || 'Диди, Искра и вълшебният кит').trim();
+            const subtitle = ($('tplFrSub').value || 'Приказка с живи илюстрации').trim();
+            const world = $('tplFrWorld').value || 'forest';
+            const author = ($('tplFrAuthor').value || 'Написано и оживено с обич от Лина ✦').trim();
+
+            const map = {
+              forest:     { frame: 'forest',    orn: 'leaf',      glyph: '🌿', palette: 'forest',     theme: 'parchment' },
+              underwater: { frame: 'ocean',     orn: 'wave',      glyph: '🐋', palette: 'underwater', theme: 'parchment' },
+              stars:      { frame: 'celestial', orn: 'star',      glyph: '✦',  palette: 'night',      theme: 'night' },
+              snow:       { frame: 'frost',     orn: 'butterfly', glyph: '❄️', palette: 'night',      theme: 'parchment' }
+            };
+            const w = map[world] || map.forest;
+
+            showToast('🧚‍♀️ Подготвям основата на твоята приказна книга...');
+            try {
+              const frontSvg = buildCoverSvg({
+                title,
+                subtitle,
+                kicker: '✦ АВТОРСКА ПРИКАЗКА ✦',
+                badgeGlyph: w.glyph,
+                palette: w.palette
+              });
+              const backSvg = buildCoverSvg({
+                title,
+                subtitle: author,
+                kicker: '✦ КРАЙ НА ПРИКАЗКАТА ✦',
+                badgeGlyph: '✦',
+                palette: w.palette,
+                footer: '✦ ПРИКАЗНО АТЕЛИЕ ✦'
+              });
+
+              const dedSvg = TextPageStudio.buildTextPageSvg({
+                template: 'dedication',
+                theme: w.theme,
+                frame: w.frame,
+                ornament: w.orn,
+                title,
+                body: `Добре дошли в една жива приказка, в която всяка страница може да оживее с видео, музика и гласовете на Мама и Тати.\n\nРазгърни нататък и нека магията започне!`,
+                sign: author
+              });
+
+              const mediaSlotSvg = buildMediaSlotSvg({
+                title: 'Жива илюстрация / MP4 видео (Сцена 1)',
+                hint: 'Качи тук video_1_didi_iskra_kit.mp4 или своя рисунка',
+                theme: w.theme
+              });
+
+              const storySvg = TextPageStudio.buildTextPageSvg({
+                template: 'story',
+                theme: w.theme,
+                frame: w.frame,
+                ornament: w.orn,
+                title: 'Глава първа',
+                body: `Далеч, там където светулките танцуват между старите дъбове и морето шепне тайни на брега, започна едно необикновено пътешествие.\n\nСмелите приятели се хванаха за ръце и пристъпиха смело към светлината.`,
+                sign: ''
+              });
+
+              const endingSvg = TextPageStudio.buildTextPageSvg({
+                template: 'ending',
+                theme: w.theme,
+                frame: w.frame,
+                ornament: 'star',
+                title: '✦ Край ✦',
+                body: `И така магията остана да свети тихо в сърцата им, чакайки следващата глава от приказката.\n\nЛека нощ и вълшебни сънища!`,
+                sign: author
+              });
+
+              await applyBuiltBook({
+                title,
+                frontSvg,
+                backSvg,
+                frontText: `${title} — ${subtitle}.`,
+                backText: author,
+                pageSvgs: [dedSvg, mediaSlotSvg, storySvg, endingSvg],
+                pageTexts: [
+                  `${title}. ${author}`,
+                  `Сцена 1: Жива видео илюстрация.`,
+                  `Глава първа: Далеч, там където светулките танцуват, започна едно необикновено пътешествие.`,
+                  `И така магията остана да свети тихо в сърцата им. Лека нощ!`
+                ],
+                bgMode: world,
+                targetSpread: 1
+              });
+              showToast(`🧚‍♀️ Основата за „${title}“ е готова — качи своето видео или рисунки на Стр. 2!`);
+            } catch (err) {
+              showToast(`⚠️ Грешка при шаблона: ${err.message || err}`);
+            }
+          });
+        }
+
+        async function loadIskraStoryBook({ silent = false, targetSpread = 0 } = {}) {
+          if (!silent) showToast(t('✨ Зареждам „Приказката за Искрицата“ (14 стр. + посвещение)...', '✨ Loading "The Tale of Iskra" (14 pages + dedication)...'));
+          bookData = generateSampleBook(currentLang);
+          if ($('headerTitle')) $('headerTitle').textContent = bookData.title;
+          switchBackground('stars');
+          AudioEditor.renderEditor();
+          BookPhysics.rebuildSheets();
+          BookPhysics.goToSpread(targetSpread);
+          if ($('templatesModal')) $('templatesModal').classList.remove('open');
+          await hydrateIskraPages();
+          if (!silent) showToast(t('🌟 „Приказката за Искрицата“ е заредена (14 стр. + 5 живи видеа)!', '🌟 "The Tale of Iskra" loaded (14 pages + 5 live videos)!'));
+        }
+
+        function openModal() {
+          if ($('templatesModal')) $('templatesModal').classList.add('open');
+        }
+        if ($('btnOpenTemplates')) $('btnOpenTemplates').addEventListener('click', openModal);
+        if ($('btnLoadIskraBook')) $('btnLoadIskraBook').addEventListener('click', () => loadIskraStoryBook({ silent: false, targetSpread: 0 }));
+        if ($('btnOpenTemplatesFromEd')) $('btnOpenTemplatesFromEd').addEventListener('click', () => {
+          if ($('editorModal')) $('editorModal').classList.remove('open');
+          openModal();
+        });
+        if ($('btnCloseTemplates')) $('btnCloseTemplates').addEventListener('click', () => {
+          $('templatesModal').classList.remove('open');
+        });
+
+        return { openModal, loadIskraStoryBook };
+      })();
+
+      // =========================================================================
       // GLOBAL TOOLBAR WIRING & INIT
       // =========================================================================
       $('btnPrev').addEventListener('click', () => BookPhysics.triggerTurn(-1, HelperSystem.shouldHeroTurn()));
@@ -8653,7 +10058,9 @@
           ($('editorModal') && $('editorModal').classList.contains('open')) ||
           ($('cutoutModal') && $('cutoutModal').classList.contains('open')) ||
           ($('natalModal') && $('natalModal').classList.contains('open')) ||
-          ($('textPageModal') && $('textPageModal').classList.contains('open'))
+          ($('textPageModal') && $('textPageModal').classList.contains('open')) ||
+          ($('qrModal') && $('qrModal').classList.contains('open')) ||
+          ($('templatesModal') && $('templatesModal').classList.contains('open'))
         ) return;
         const tag = document.activeElement && document.activeElement.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -8719,7 +10126,7 @@
         });
       }
 
-      ['btnOpenNatal', 'btnOpenEditor', 'btnExportHtml', 'btnExportClientZip'].forEach((id) => {
+      ['btnOpenTemplates', 'btnOpenNatal', 'btnOpenEditor', 'btnOpenQr', 'btnExportHtml', 'btnExportClientZip', 'btnExportPrintZip'].forEach((id) => {
         const el = $(id);
         if (el) el.addEventListener('click', () => closeAllPopovers());
       });
@@ -8739,6 +10146,8 @@
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           closeAllPopovers();
+          if ($('qrModal') && $('qrModal').classList.contains('open')) $('qrModal').classList.remove('open');
+          if ($('templatesModal') && $('templatesModal').classList.contains('open')) $('templatesModal').classList.remove('open');
         }
       });
 
@@ -8998,8 +10407,11 @@
 
         setSpan('#btnToggleStudioMenu span:first-child', '✨ Студио', '✨ Studio');
         setSpan('#studioPopover .picker-head span', '✨ Студио и експорт', '✨ Studio & Export');
+        setTxt('btnOpenTemplates', '🎁 Шаблони за поводи', '🎁 Occasion Templates');
+        setTxt('btnOpenTemplatesFromEd', '🎁 Шаблони за поводи', '🎁 Occasion Templates');
         setTxt('btnOpenNatal', '✨ Натална карта', '✨ Natal Chart');
         setTxt('btnOpenEditor', '🎨 Направи своя книга', '🎨 Create Your Book');
+        setTxt('btnOpenQr', '📱 QR код за подарък', '📱 Gift QR Code Card');
         setTxt('lblPackageTier', '🎁 Избери клиентски пакет:', '🎁 Choose Client Package:');
         const pkgSel = $('clientPackageTier');
         if (pkgSel && pkgSel.options.length >= 3) {
